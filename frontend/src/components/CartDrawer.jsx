@@ -1,141 +1,183 @@
+import { useState } from 'react'
 import Icon from './Icon'
 import ProductImage from './ProductImage'
 import formatPrice from '../utils/formatPrice'
 
 export default function CartDrawer({
   cart,
+  onClearCart,
   onClose,
   onRemove,
   onUpdateQuantity,
 }) {
+  const [checkedOut, setCheckedOut] = useState(false)
+
   const subtotal = cart.reduce(
     (total, item) => total + Number(item.product.price) * item.quantity,
     0,
   )
 
+  function handleCheckout() {
+    setCheckedOut(true)
+    onClearCart()
+  }
+
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#1f1b16]/45"
+      className="fixed inset-0 z-50 flex justify-end bg-[#181322]/45 backdrop-blur-xs"
       onClick={onClose}
       role="presentation"
     >
       <aside
         aria-labelledby="cart-drawer-title"
         aria-modal="true"
-        className="flex h-full w-full max-w-[480px] flex-col border-l border-[#d9d2c7] bg-[#fdfbf7] p-6 shadow-[0_8px_24px_rgba(31,27,22,0.08)] sm:p-8"
+        className="flex h-full w-full max-w-md flex-col bg-white p-5 shadow-[-12px_0_40px_rgba(24,19,34,0.16)] sm:p-7"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
-        <header className="flex items-center justify-between border-b border-[#d9d2c7] pb-6">
+        <header className="flex items-center justify-between border-b border-[#efeaf5] pb-4">
           <div>
             <h2
-              className="mb-0 font-serif text-3xl font-normal text-[#1f1b16]"
+              className="text-lg font-extrabold tracking-tight text-[#181322] uppercase"
               id="cart-drawer-title"
             >
-              Keranjang
+              Shopping Cart
             </h2>
+            <p className="mt-0.5 text-xs text-[#6e677a]">
+              {cart.reduce((sum, item) => sum + item.quantity, 0)} item(s) selected
+            </p>
           </div>
           <button
-            aria-label="Tutup keranjang"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#d9d2c7] bg-[#fdfbf7] text-[#5e554a] hover:bg-[#efe9df]"
+            aria-label="Close cart"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4effa] text-[#181322] transition-colors hover:bg-[#e8ddf6]"
             onClick={onClose}
             type="button"
           >
-            <Icon name="close" />
+            <Icon name="close" size={18} />
           </button>
         </header>
 
-        {cart.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <Icon className="text-[#5e554a]" name="bag" size={18} />
-            <h3 className="mb-0 mt-4 text-lg font-medium text-[#1f1b16]">
-              Keranjangmu masih kosong
+        {checkedOut ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
+              <Icon name="sparkles" size={28} />
+            </span>
+            <h3 className="mt-4 text-lg font-bold text-[#181322]">
+              Order Confirmed
             </h3>
-            <p className="mb-0 mt-3 max-w-[280px] text-sm leading-6 text-[#5e554a]">
-              Temukan aroma yang cocok untuk menemani harimu.
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#6e677a]">
+              Thank you for choosing Perfume Store. Your curated fragrances are being prepared.
             </p>
             <button
-              className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#8b4926] px-5 text-sm font-medium text-white transition-colors hover:bg-[#713a20]"
+              className="mt-6 rounded-2xl bg-[#6b43a8] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#57348f]"
+              onClick={() => {
+                setCheckedOut(false)
+                onClose()
+              }}
+              type="button"
+            >
+              Continue Shopping
+            </button>
+          </div>
+        ) : cart.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
+              <Icon name="bag" size={26} />
+            </span>
+            <h3 className="mt-4 text-base font-bold text-[#181322]">
+              Your cart is empty
+            </h3>
+            <p className="mt-1.5 max-w-xs text-sm text-[#6e677a]">
+              Discover your signature scent from our new arrivals and best sellers.
+            </p>
+            <button
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#181322] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#2a213b]"
               onClick={onClose}
               type="button"
             >
-              Lanjut belanja <Icon name="arrow" size={15} />
+              <span>Explore Scents</span>
+              <Icon name="arrowRight" size={15} />
             </button>
           </div>
         ) : (
           <>
-            <div className="flex-1 divide-y divide-[#d9d2c7] overflow-y-auto">
+            <div className="flex-1 divide-y divide-[#f2ecf9] overflow-y-auto py-2">
               {cart.map(({ product, quantity }) => (
                 <article
-                  className="grid grid-cols-[80px_1fr_auto] gap-4 py-6"
+                  className="grid grid-cols-[76px_1fr_auto] items-center gap-3.5 py-4"
                   key={product.id}
                 >
-                  <ProductImage
-                    className="h-20 w-20 aspect-square rounded-lg"
-                    product={product}
-                  />
+                  <div className="h-[76px] w-[76px] overflow-hidden rounded-2xl bg-[#f4effa]">
+                    <ProductImage product={product} />
+                  </div>
+
                   <div className="min-w-0">
-                    <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-sm text-[#5e554a]">
-                      {product.brand}
-                    </span>
-                    <h3 className="mb-0 mt-1 overflow-hidden text-ellipsis whitespace-nowrap text-base font-medium text-[#1f1b16]">
+                    <h3 className="truncate text-sm font-bold text-[#181322]">
                       {product.name}
                     </h3>
-                    <strong className="mt-2 block text-sm font-medium text-[#1f1b16]">
+                    <p className="mt-0.5 text-[11px] font-medium text-[#6e677a]">
+                      {product.volume_ml ? `${product.volume_ml} ml` : product.fragrance_type}
+                    </p>
+                    <strong className="mt-1 block text-sm font-extrabold text-[#633e9e]">
                       {formatPrice(product.price)}
                     </strong>
-                    <div className="mt-3 inline-flex h-9 items-center gap-3 rounded-lg border border-[#d9d2c7] px-2">
+
+                    <div className="mt-2 inline-flex items-center gap-1.5">
                       <button
-                        aria-label={`Kurangi ${product.name}`}
-                        className="flex h-6 w-6 items-center justify-center text-base text-[#5e554a] disabled:opacity-40"
+                        aria-label={`Decrease ${product.name} quantity`}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3edf9] text-[#181322] hover:bg-[#e5d9f4] disabled:opacity-40"
                         disabled={quantity <= 1}
                         onClick={() => onUpdateQuantity(product.id, quantity - 1)}
                         type="button"
                       >
-                        −
+                        <Icon name="minus" size={13} strokeWidth={2} />
                       </button>
-                      <span className="min-w-4 text-center text-sm tabular-nums text-[#1f1b16]">{quantity}</span>
+                      <span className="min-w-6 text-center text-xs font-bold tabular-nums text-[#181322]">
+                        {quantity}
+                      </span>
                       <button
-                        aria-label={`Tambah ${product.name}`}
-                        className="flex h-6 w-6 items-center justify-center text-base text-[#5e554a] disabled:opacity-40"
-                        disabled={quantity >= product.stock}
+                        aria-label={`Increase ${product.name} quantity`}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3edf9] text-[#181322] hover:bg-[#e5d9f4] disabled:opacity-40"
+                        disabled={quantity >= (product.stock || 99)}
                         onClick={() => onUpdateQuantity(product.id, quantity + 1)}
                         type="button"
                       >
-                        +
+                        <Icon name="plus" size={13} strokeWidth={2} />
                       </button>
                     </div>
                   </div>
+
                   <button
-                    className="self-start text-sm text-[#713a20] underline-offset-2 hover:underline"
+                    aria-label={`Remove ${product.name}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#8c839b] transition-colors hover:bg-[#fdf2f4] hover:text-[#c93b55]"
                     onClick={() => onRemove(product.id)}
                     type="button"
                   >
-                    Hapus
+                    <Icon name="trash" size={16} />
                   </button>
                 </article>
               ))}
             </div>
-            <div className="border-t border-[#d9d2c7] pt-6">
-              <div className="flex items-center justify-between text-sm text-[#5e554a]">
-                <span>Subtotal</span>
-                <strong className="text-base font-medium text-[#1f1b16]">
+
+            <div className="border-t border-[#efeaf5] pt-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold text-[#6e677a]">Subtotal</span>
+                <strong className="text-lg font-extrabold text-[#181322]">
                   {formatPrice(subtotal)}
                 </strong>
               </div>
-              <p className="mb-0 mt-3 text-sm text-[#5e554a]">
-                Biaya pengiriman dihitung saat checkout.
+              <p className="mt-1 text-xs text-[#8c839b]">
+                Complimentary gift packaging included.
               </p>
+
               <button
-                className="mt-6 min-h-12 w-full cursor-not-allowed rounded-lg bg-[#8b4926] px-5 text-sm font-medium text-white opacity-55"
-                disabled
+                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#6b43a8] px-6 text-xs font-bold tracking-wider text-white uppercase shadow-[0_10px_24px_rgba(107,67,168,0.28)] transition-colors hover:bg-[#57348f]"
+                onClick={handleCheckout}
                 type="button"
               >
-                Checkout segera hadir
+                <Icon name="bag" size={17} />
+                <span>Checkout Now</span>
               </button>
-              <small className="mt-3 block text-center text-sm text-[#5e554a]">
-                Checkout akan tersedia setelah autentikasi dihubungkan.
-              </small>
             </div>
           </>
         )}

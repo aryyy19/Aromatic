@@ -1,45 +1,65 @@
 import Icon from './Icon'
 import ProductImage from './ProductImage'
 import formatPrice from '../utils/formatPrice'
+import { getGenderLabel } from '../data/fallbackCatalog'
 
-export default function ProductCard({ onAdd, onOpen, product }) {
+export default function ProductCard({
+  isWishlisted,
+  onOpen,
+  onToggleWishlist,
+  product,
+}) {
   return (
-    <article className="min-w-0 rounded-2xl border border-[#efe5db] bg-[#fffdf9] p-3 shadow-[0_2px_8px_rgba(70,49,32,0.05)]">
+    <article className="group flex min-w-0 flex-col rounded-2xl border border-[#efeaf5] bg-white p-2.5 shadow-[0_6px_18px_rgba(24,19,34,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dfd2ef] hover:shadow-[0_12px_28px_rgba(99,62,158,0.1)] sm:p-3">
       <button
-        aria-label={`Lihat detail ${product.name}`}
-        className="flex w-full flex-col items-stretch bg-transparent p-0 text-left"
+        aria-label={`View ${product.name} details`}
+        className="flex w-full flex-col text-left"
         onClick={() => onOpen(product)}
         type="button"
       >
-        <span className="block aspect-square overflow-hidden rounded-xl bg-[#f5e7db]">
-          <ProductImage className="h-full" product={product} />
-        </span>
-        <span className="mt-3 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-[#332820] sm:text-sm">
-          {product.name}
-        </span>
-        <span className="mt-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs text-[#81766c]">
-          {product.brand}
-        </span>
-      </button>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold text-[#332820] sm:text-sm">
-            {formatPrice(product.price)}
-          </strong>
-          {product.volume_ml && (
-            <small className="mt-1 block text-xs text-[#81766c]">
-              {product.volume_ml} ml
-            </small>
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#f5f0fa]">
+          <ProductImage
+            className="transition-transform duration-300 group-hover:scale-105"
+            product={product}
+          />
+          {product.is_new_arrival && (
+            <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#633e9e] uppercase backdrop-blur-xs">
+              New
+            </span>
           )}
         </div>
+        <h3 className="mt-2.5 truncate text-xs font-bold text-[#181322] sm:text-sm">
+          {product.name}
+        </h3>
+        <p className="mt-0.5 truncate text-[10px] font-semibold tracking-wider text-[#7c7488] uppercase">
+          {getGenderLabel(product)}
+        </p>
+      </button>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 pt-0.5">
         <button
-          aria-label={`Tambah ${product.name} ke keranjang`}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d8793f] text-white transition-colors hover:bg-[#b85f2f] disabled:cursor-not-allowed disabled:opacity-50"
-          disabled={product.stock < 1}
-          onClick={() => onAdd(product)}
+          className="text-left text-xs font-extrabold text-[#181322] sm:text-sm"
+          onClick={() => onOpen(product)}
           type="button"
         >
-          <Icon name={product.stock > 0 ? 'plus' : 'close'} size={18} />
+          {formatPrice(product.price)}
+        </button>
+        <button
+          aria-label={
+            isWishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
+          aria-pressed={isWishlisted}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+            isWishlisted
+              ? 'bg-[#f3edf9] text-[#633e9e]'
+              : 'text-[#8c839b] hover:bg-[#f3edf9] hover:text-[#633e9e]'
+          }`}
+          onClick={() => onToggleWishlist(product.id)}
+          type="button"
+        >
+          <Icon filled={isWishlisted} name="heart" size={16} strokeWidth={1.8} />
         </button>
       </div>
     </article>

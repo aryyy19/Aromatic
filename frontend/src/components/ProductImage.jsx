@@ -1,19 +1,21 @@
-export default function ProductImage({ product, className = '' }) {
-  if (product.image) {
+export default function ProductImage({ product, src, className = '' }) {
+  const imageSrc = src || product?.image
+
+  if (imageSrc) {
     return (
       <img
-        alt={product.name}
-        className={`block w-full object-cover ${className}`}
+        alt={product?.name || 'Perfume bottle'}
+        className={`block h-full w-full object-cover ${className}`}
         loading="lazy"
-        src={product.image}
+        src={imageSrc}
       />
     )
   }
 
   return (
     <div
-      aria-label="Area foto produk"
-      className={`aspect-square w-full bg-[#f5e7db] ${className}`}
+      aria-label="Perfume bottle placeholder"
+      className={`flex aspect-square w-full items-center justify-center bg-[#f3edf9] text-[#633e9e] ${className}`}
       role="img"
     />
   )

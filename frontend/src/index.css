@@ -1,8 +1,25 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --color-ink: #181322;
+  --color-ink-muted: #6e677a;
+  --color-ink-soft: #968fa3;
+  --color-violet-brand: #633e9e;
+  --color-violet-button: #6b43a8;
+  --color-violet-hover: #57348f;
+  --color-lavender-surface: #f4effa;
+  --color-lavender-chip: #efe7f7;
+  --color-lavender-border: #eae2f3;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #faf8fd;
+    color: #181322;
+    -webkit-font-smoothing: antialiased;
   }
 
   button {
@@ -14,8 +31,17 @@
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-[#8b4926];
+    outline: 2px solid #633e9e;
+    outline-offset: 2px;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

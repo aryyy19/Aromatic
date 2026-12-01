@@ -14,7 +14,7 @@ async function request(path, { signal } = {}) {
     if (error.name === 'AbortError') throw error
 
     throw new Error(
-      `Tidak dapat terhubung ke API (${API_BASE_URL}). Pastikan backend Laravel berjalan.`,
+      `Unable to reach API (${API_BASE_URL}).`,
       { cause: error },
     )
   }
@@ -23,12 +23,12 @@ async function request(path, { signal } = {}) {
 
   if (!response.ok) {
     throw new Error(
-      payload.message || `Permintaan API gagal dengan status ${response.status}.`,
+      payload.message || `API request failed with status ${response.status}.`,
     )
   }
 
   if (!Array.isArray(payload.data)) {
-    throw new Error('Format respons API tidak sesuai: data harus berupa daftar.')
+    throw new Error('Invalid API response format: expected array in data.')
   }
 
   return payload.data
@@ -38,7 +38,7 @@ export function getCategories(signal) {
   return request('/categories', { signal })
 }
 
-export function getProducts(filters, signal) {
+export function getProducts(filters = {}, signal) {
   const query = new URLSearchParams({ per_page: '24' })
 
   Object.entries(filters).forEach(([key, value]) => {

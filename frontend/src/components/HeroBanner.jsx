@@ -1,36 +1,52 @@
 import Icon from './Icon'
 
-export default function HeroBanner() {
+export default function HeroBanner({ featuredProduct, onShopNow }) {
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="grid min-h-[280px] grid-cols-[1.15fr_0.85fr] items-center gap-3 overflow-hidden rounded-3xl bg-[#f4e3d7] px-4 py-5 sm:min-h-[340px] sm:grid-cols-[1fr_0.9fr] sm:gap-8 sm:px-8 sm:py-8 lg:min-h-[380px] lg:px-12"
-    >
-      <div className="max-w-[560px]">
-        <p className="mb-3 inline-flex rounded-full border border-[#d8b8a2] bg-[#fcf5ee] px-3 py-1 text-xs text-[#754a34]">
-          Aroma pilihan Farfume
-        </p>
+    <section aria-labelledby="store-brand-title" className="space-y-4 sm:space-y-6">
+      {/* Brand Title Block matching the mockup */}
+      <div className="pt-1 sm:pt-2">
         <h1
-          className="max-w-[600px] font-serif text-xl font-normal leading-tight text-[#332820] sm:text-4xl lg:text-5xl"
-          id="hero-title"
+          className="text-[30px] font-extrabold leading-[1.03] tracking-tight sm:text-4xl lg:text-[42px]"
+          id="store-brand-title"
         >
-          Temukan aroma yang terasa seperti dirimu
+          <span className="block text-[#181322]">PERFUME</span>
+          <span className="block text-[#633e9e]">STORE</span>
         </h1>
-        <p className="mt-3 max-w-[440px] text-xs leading-5 text-[#67574c] sm:mt-4 sm:text-base sm:leading-7">
-          Parfum pilihan untuk menemani setiap suasana.
+        <p className="mt-1.5 text-xs font-medium text-[#7c7488] sm:text-sm">
+          Discover your signature scent
         </p>
-        <a
-          className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#fffaf5] px-4 text-xs font-medium text-[#8b4926] shadow-sm transition-colors hover:bg-white sm:mt-6 sm:min-h-12 sm:gap-3 sm:px-5 sm:text-sm"
-          href="#products"
-        >
-          Jelajahi <Icon name="arrow" size={16} />
-        </a>
       </div>
-      <div
-        aria-label="Ruang foto parfum"
-        className="aspect-[4/5] w-full rounded-2xl bg-[#f8eee6] sm:aspect-[4/3]"
-        role="img"
-      />
+
+      {/* NEW ARRIVALS Promotional Card */}
+      <div className="relative grid min-h-[190px] grid-cols-[1.2fr_0.95fr] items-center overflow-hidden rounded-[22px] bg-gradient-to-br from-[#faf8fd] via-[#f2ebf9] to-[#e9ddf5] shadow-[0_8px_24px_rgba(99,62,158,0.08)] sm:min-h-[250px] sm:grid-cols-[1.2fr_1fr] sm:rounded-3xl lg:min-h-[300px]">
+        <div className="relative z-10 p-5 sm:p-8 lg:p-11">
+          <p className="text-[11px] font-bold tracking-[0.12em] text-[#5e566b] uppercase sm:text-xs">
+            NEW ARRIVALS
+          </p>
+          <h2 className="mt-2 max-w-[260px] text-[19px] font-bold leading-snug text-[#181322] sm:max-w-md sm:text-3xl lg:text-4xl">
+            Elegant Scents
+            <span className="block">For Every Mood</span>
+          </h2>
+          <button
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-[11px] font-bold tracking-wider text-white uppercase shadow-sm transition-transform hover:bg-[#2a213b] active:scale-[0.98] sm:mt-6 sm:px-6 sm:py-3 sm:text-xs"
+            onClick={() => onShopNow(featuredProduct)}
+            type="button"
+          >
+            <span>SHOP NOW</span>
+            <Icon name="arrowRight" size={14} strokeWidth={2.2} />
+          </button>
+        </div>
+
+        <div className="relative flex h-full items-center justify-end overflow-hidden pr-2 sm:pr-6 lg:pr-10">
+          <div className="relative aspect-square h-[175px] w-[175px] overflow-hidden rounded-2xl sm:h-[235px] sm:w-[235px] lg:h-[280px] lg:w-[280px]">
+            <img
+              alt={featuredProduct?.name || 'Velvet Noir Eau de Parfum'}
+              className="h-full w-full object-cover object-center mix-blend-multiply sm:rounded-2xl"
+              src={featuredProduct?.image || '/images/velvet-noir.jpg'}
+            />
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

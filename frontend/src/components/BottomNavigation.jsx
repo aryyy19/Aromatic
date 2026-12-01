@@ -1,34 +1,83 @@
 import Icon from './Icon'
 
-export default function BottomNavigation({ cartCount, onCartOpen }) {
+export default function BottomNavigation({
+  activeTab,
+  cartCount,
+  onCartOpen,
+  onTabChange,
+  wishlistCount,
+}) {
+  const navItems = [
+    { id: 'home', label: 'HOME', icon: 'home' },
+    { id: 'explore', label: 'EXPLORE', icon: 'search' },
+    { id: 'wishlist', label: 'WISHLIST', icon: 'heart', badge: wishlistCount },
+  ]
+
   return (
-    <nav
-      aria-label="Navigasi bawah"
-      className="fixed inset-x-4 bottom-3 z-30 flex h-16 items-center justify-around rounded-full border border-[#efe5db] bg-[#fffdf9] px-2 shadow-[0_8px_24px_rgba(70,49,32,0.12)] sm:hidden"
-    >
-      <a className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium text-[#b76334]" href="#home">
-        <Icon name="home" size={18} />
-        <span>Beranda</span>
-      </a>
-      <a className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs text-[#81766c]" href="#categories">
-        <Icon name="grid" size={18} />
-        <span>Kategori</span>
-      </a>
-      <button className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs text-[#81766c]" onClick={onCartOpen} type="button">
-        <span className="relative">
-          <Icon name="bag" size={18} />
-          {cartCount > 0 && (
-            <span className="absolute -right-3 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d8793f] px-1 text-[10px] tabular-nums text-white">
-              {cartCount}
-            </span>
-          )}
-        </span>
-        <span>Keranjang</span>
-      </button>
-      <a className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs text-[#81766c]" href="#about">
-        <Icon name="user" size={18} />
-        <span>Tentang</span>
-      </a>
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-4 md:hidden">
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="pointer-events-auto flex h-[70px] w-full max-w-md items-center justify-around rounded-[22px] bg-[#181322] px-3 text-white shadow-[0_14px_32px_rgba(24,19,34,0.28)]"
+      >
+        {navItems.map((item) => {
+          const isActive = activeTab === item.id
+          return (
+            <button
+              key={item.id}
+              aria-current={isActive ? 'page' : undefined}
+              className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
+              onClick={() => onTabChange(item.id)}
+              type="button"
+            >
+              <span
+                className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
+                  isActive
+                    ? 'bg-[#e7dcf5] text-[#633e9e]'
+                    : 'text-[#d4cde0] hover:text-white'
+                }`}
+              >
+                <Icon
+                  filled={item.id === 'home' && isActive}
+                  name={item.icon}
+                  size={18}
+                  strokeWidth={1.8}
+                />
+                {item.badge > 0 && item.id === 'wishlist' && (
+                  <span className="absolute -right-1.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6b43a8] px-1 text-[9px] font-bold tabular-nums text-white">
+                    {item.badge}
+                  </span>
+                )}
+              </span>
+              <span
+                className={`text-[10px] font-semibold tracking-wider ${
+                  isActive ? 'text-white' : 'text-[#b8b0c7]'
+                }`}
+              >
+                {item.label}
+              </span>
+            </button>
+          )
+        })}
+
+        <button
+          aria-label={`Cart, ${cartCount} items`}
+          className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
+          onClick={onCartOpen}
+          type="button"
+        >
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-xl text-[#d4cde0] transition-colors hover:text-white">
+            <Icon name="cart" size={18} strokeWidth={1.8} />
+            {cartCount > 0 && (
+              <span className="absolute -right-2 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#7c52bd] px-1 text-[10px] font-bold tabular-nums text-white">
+                {cartCount}
+              </span>
+            )}
+          </span>
+          <span className="text-[10px] font-semibold tracking-wider text-[#b8b0c7]">
+            CART
+          </span>
+        </button>
+      </nav>
+    </div>
   )
 }
