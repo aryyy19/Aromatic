@@ -50,7 +50,45 @@ function App() {
   }, [])
 
   if (pathname === '/admin') {
-    return <AdminApp onAuthSync={auth.syncFromStorage} />
+    if (auth.isCheckingAuth) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#fcf8f2] text-sm text-[#675a4e]">
+          Memeriksa sesi…
+        </div>
+      )
+    }
+
+    if (!auth.isAuthenticated) {
+      return (
+        <LoginPage
+          auth={auth}
+          initialMode="login"
+          onNavigate={navigate}
+        />
+      )
+    }
+
+    if (auth.user?.role !== 'admin') {
+      return (
+        <main className="flex min-h-screen flex-col items-center justify-center bg-[#fcf8f2] px-5 text-center">
+          <h1 className="font-serif text-3xl font-normal text-[#2c241e]">
+            Akses admin diperlukan
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-[#675a4e]">
+            Akun ini tidak memiliki izin untuk membuka dashboard admin.
+          </p>
+          <button
+            className="mt-6 min-h-11 rounded-lg bg-[#8b4926] px-5 text-sm font-medium text-white transition-colors hover:bg-[#713a20]"
+            onClick={() => navigate('/')}
+            type="button"
+          >
+            Kembali ke toko
+          </button>
+        </main>
+      )
+    }
+
+    return <AdminApp auth={auth} onNavigate={navigate} />
   }
 
   if (pathname === '/login' || pathname === '/register') {

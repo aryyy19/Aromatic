@@ -15,24 +15,24 @@ export default function AdminLayout({
   user,
 }) {
   return (
-    <div className="min-h-screen bg-[#f7f4ef] text-[#332820]">
-      <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-[#e7dfd5] bg-[#fffdf9] px-5 py-6 lg:flex">
+    <div className="min-h-screen bg-[#faf8fd] text-[#181322]">
+      <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-[#eae2f3] bg-white px-5 py-6 lg:flex">
         <a
-          className="font-serif text-xl tracking-[0.04em] text-[#2c241e]"
+          className="text-lg font-extrabold tracking-tight text-[#181322]"
           href="/"
         >
-          FARFUME
+          Aromatic
         </a>
-        <p className="mt-1 text-xs text-[#81766c]">Panel pengelolaan</p>
+        <p className="mt-1 text-xs text-[#6e677a]">Panel pengelolaan</p>
 
-        <nav aria-label="Navigasi admin" className="mt-10 space-y-1">
+        <nav aria-label="Navigasi admin" className="mt-8 space-y-1">
           {navigation.map((item) => (
             <button
               aria-current={activePage === item.id ? 'page' : undefined}
-              className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
+              className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
                 activePage === item.id
-                  ? 'bg-[#f4e3d7] font-medium text-[#713a20]'
-                  : 'text-[#675a4e] hover:bg-[#f8f2ec]'
+                  ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
+                  : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
               }`}
               key={item.id}
               onClick={() => onNavigate(item.id)}
@@ -44,13 +44,13 @@ export default function AdminLayout({
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-[#eee7de] pt-5">
-          <p className="truncate text-sm font-medium text-[#332820]">
+        <div className="mt-auto border-t border-[#eae2f3] pt-5">
+          <p className="truncate text-sm font-medium text-[#181322]">
             {user?.name}
           </p>
-          <p className="mt-1 truncate text-xs text-[#81766c]">{user?.email}</p>
+          <p className="mt-1 truncate text-xs text-[#6e677a]">{user?.email}</p>
           <button
-            className="mt-4 min-h-10 w-full rounded-lg border border-[#ded5ca] px-3 text-sm text-[#675a4e] transition-colors hover:bg-[#f8f2ec]"
+            className="mt-4 min-h-10 w-full rounded-lg border border-[#eae2f3] px-3 text-sm text-[#6e677a] transition-colors hover:bg-[#faf7fd] hover:text-[#181322]"
             onClick={onLogout}
             type="button"
           >
@@ -60,32 +60,32 @@ export default function AdminLayout({
       </aside>
 
       <div className="lg:pl-[248px]">
-        <header className="border-b border-[#e7dfd5] bg-[#fffdf9] px-4 py-4 sm:px-8">
+        <header className="border-b border-[#eae2f3] bg-white px-4 py-4 sm:px-8">
           <div className="flex items-center justify-between gap-4">
             <div>
               <a
-                className="font-serif text-lg tracking-[0.04em] text-[#2c241e] lg:hidden"
+                className="text-lg font-extrabold tracking-tight text-[#181322] lg:hidden"
                 href="/"
               >
-                FARFUME
+                Aromatic
               </a>
-              <p className="hidden text-sm text-[#81766c] lg:block">
+              <p className="hidden text-sm text-[#6e677a] lg:block">
                 Panel admin
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="hidden max-w-48 truncate text-sm text-[#675a4e] sm:block">
+              <span className="hidden max-w-48 truncate text-sm text-[#6e677a] sm:block">
                 {user?.name}
               </span>
               <button
-                className="min-h-10 rounded-lg border border-[#ded5ca] px-3 text-sm text-[#675a4e] transition-colors hover:bg-[#f8f2ec] lg:hidden"
+                className="min-h-10 rounded-lg border border-[#eae2f3] px-3 text-sm text-[#6e677a] transition-colors hover:bg-[#faf7fd] lg:hidden"
                 onClick={onLogout}
                 type="button"
               >
                 Keluar
               </button>
               <a
-                className="rounded-lg px-3 py-2 text-sm text-[#8b4926] transition-colors hover:bg-[#f8f2ec]"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#633e9e] transition-colors hover:bg-[#f4effa]"
                 href="/"
               >
                 Lihat toko
@@ -95,15 +95,15 @@ export default function AdminLayout({
 
           <nav
             aria-label="Navigasi admin"
-            className="mt-4 flex gap-2 overflow-x-auto lg:hidden"
+            className="mt-4 flex gap-1 overflow-x-auto lg:hidden"
           >
             {navigation.map((item) => (
               <button
                 aria-current={activePage === item.id ? 'page' : undefined}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors ${
+                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm transition-colors ${
                   activePage === item.id
-                    ? 'bg-[#f4e3d7] font-medium text-[#713a20]'
-                    : 'text-[#675a4e] hover:bg-[#f8f2ec]'
+                    ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
+                    : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
                 }`}
                 key={item.id}
                 onClick={() => onNavigate(item.id)}
@@ -116,7 +116,7 @@ export default function AdminLayout({
           </nav>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
       </div>

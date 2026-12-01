@@ -33,7 +33,7 @@ export default function ProductForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#211b16]/45 p-0 sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#181322]/45 p-0 sm:items-center sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isSaving) onClose()
       }}
@@ -41,24 +41,24 @@ export default function ProductForm({
       <section
         aria-labelledby="product-form-title"
         aria-modal="true"
-        className="max-h-[94vh] w-full max-w-[760px] overflow-y-auto rounded-t-2xl bg-[#fffdf9] p-5 shadow-xl sm:rounded-2xl sm:p-7"
+        className="max-h-[94vh] w-full max-w-[760px] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7"
         role="dialog"
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h2
-              className="m-0 font-serif text-2xl font-normal text-[#2c241e]"
+              className="m-0 text-2xl font-semibold tracking-tight text-[#181322]"
               id="product-form-title"
             >
               {product ? 'Ubah produk' : 'Tambah produk'}
             </h2>
-            <p className="mb-0 mt-2 text-sm text-[#675a4e]">
+            <p className="mb-0 mt-2 text-sm text-[#6e677a]">
               Isi informasi yang akan digunakan pada katalog.
             </p>
           </div>
           <button
             aria-label="Tutup form"
-            className="min-h-10 rounded-lg px-3 text-sm text-[#675a4e] hover:bg-[#f8f2ec]"
+            className="min-h-10 rounded-lg px-3 text-sm text-[#6e677a] hover:bg-[#f4effa]"
             onClick={onClose}
             type="button"
           >
@@ -68,7 +68,7 @@ export default function ProductForm({
 
         {error && (
           <p
-            className="mb-5 rounded-lg border border-[#e5b7ad] bg-[#fff4f1] px-4 py-3 text-sm text-[#8b3429]"
+            className="mb-5 rounded-lg border border-[#f1c4cd] bg-[#fdf2f4] px-4 py-3 text-sm text-[#b42c47]"
             role="alert"
           >
             {error}
@@ -76,7 +76,7 @@ export default function ProductForm({
         )}
 
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Nama produk
             <input
               className={`${inputClass} mt-2`}
@@ -86,7 +86,7 @@ export default function ProductForm({
               required
             />
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Brand
             <input
               className={`${inputClass} mt-2`}
@@ -96,7 +96,7 @@ export default function ProductForm({
               required
             />
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Kategori
             <select
               className={`${inputClass} mt-2`}
@@ -112,7 +112,7 @@ export default function ProductForm({
               ))}
             </select>
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Target pengguna
             <select
               className={`${inputClass} mt-2`}
@@ -125,7 +125,7 @@ export default function ProductForm({
               <option value="unisex">Unisex</option>
             </select>
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Karakter aroma
             <input
               className={`${inputClass} mt-2`}
@@ -135,7 +135,7 @@ export default function ProductForm({
               required
             />
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Volume (ml)
             <input
               className={`${inputClass} mt-2`}
@@ -145,7 +145,7 @@ export default function ProductForm({
               type="number"
             />
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Harga (Rp)
             <input
               className={`${inputClass} mt-2`}
@@ -157,7 +157,7 @@ export default function ProductForm({
               type="number"
             />
           </label>
-          <label className="text-sm text-[#40372f]">
+          <label className="text-sm text-[#181322]">
             Stok
             <input
               className={`${inputClass} mt-2`}
@@ -169,10 +169,10 @@ export default function ProductForm({
               type="number"
             />
           </label>
-          <label className="text-sm text-[#40372f] sm:col-span-2">
+          <label className="text-sm text-[#181322] sm:col-span-2">
             Deskripsi
             <textarea
-              className="mt-2 min-h-24 w-full rounded-lg border border-[#ded5ca] bg-white px-3 py-3 text-sm text-[#332820] outline-none transition-colors focus:border-[#a45a32]"
+              className="mt-2 min-h-24 w-full rounded-lg border border-[#eae2f3] bg-white px-3 py-3 text-sm text-[#181322] outline-none transition-colors focus:border-[#633e9e]"
               defaultValue={product?.description || ''}
               name="description"
               required
@@ -180,10 +180,10 @@ export default function ProductForm({
           </label>
 
           <div className="sm:col-span-2">
-            <label className="block text-sm text-[#40372f]" htmlFor="product-image">
+            <label className="block text-sm text-[#181322]" htmlFor="product-image">
               Foto produk
             </label>
-            <div className="mt-2 flex flex-col gap-3 rounded-xl border border-dashed border-[#d9cfc3] bg-[#faf7f2] p-4 sm:flex-row sm:items-center">
+            <div className="mt-2 flex flex-col gap-3 rounded-xl border border-dashed border-[#dfd3ef] bg-[#faf7fd] p-4 sm:flex-row sm:items-center">
               {product?.image ? (
                 <img
                   alt=""
@@ -191,36 +191,36 @@ export default function ProductForm({
                   src={product.image}
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#f1e9df] text-xs text-[#81766c]">
+                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#f3edf9] text-xs text-[#6e677a]">
                   Kosong
                 </div>
               )}
               <div>
                 <input
                   accept="image/jpeg,image/png,image/webp"
-                  className="max-w-full text-sm text-[#675a4e] file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:text-[#675a4e]"
+                  className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:text-[#6e677a]"
                   id="product-image"
                   name="image"
                   type="file"
                 />
-                <p className="mb-0 mt-1 text-xs text-[#81766c]">
+                <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                   JPG, PNG, atau WEBP, maksimal 2 MB. Opsional.
                 </p>
               </div>
             </div>
           </div>
 
-          <label className="flex min-h-11 items-center gap-3 text-sm text-[#40372f] sm:col-span-2">
+          <label className="flex min-h-11 items-center gap-3 text-sm text-[#181322] sm:col-span-2">
             <input
               checked={isActive}
-              className="h-4 w-4 accent-[#8b4926]"
+              className="h-4 w-4 accent-[#633e9e]"
               onChange={(event) => setIsActive(event.target.checked)}
               type="checkbox"
             />
             Tampilkan produk di katalog
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-[#eee7de] pt-4 sm:col-span-2">
+          <div className="flex justify-end gap-2 border-t border-[#eae2f3] pt-4 sm:col-span-2">
             <button
               className={secondaryButtonClass}
               disabled={isSaving}

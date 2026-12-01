@@ -181,8 +181,7 @@ export default function LoginPage({
             onClick={() => onNavigate('/')}
             type="button"
           >
-            <span className="text-[#181322]">PERFUME </span>
-            <span className="text-[#633e9e]">STORE</span>
+            <span className="text-[#181322]">Aromatic</span>
           </button>
         </div>
 

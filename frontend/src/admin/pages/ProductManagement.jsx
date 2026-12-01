@@ -151,7 +151,7 @@ export default function ProductManagement({ token }) {
         </div>
       )}
 
-      <section className="mb-4 rounded-xl border border-[#e7dfd5] bg-[#fffdf9] p-4">
+      <section className="mb-4 rounded-xl border border-[#eae2f3] bg-white p-4">
         <form
           className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_220px_auto]"
           onSubmit={handleSearch}
@@ -189,10 +189,10 @@ export default function ProductManagement({ token }) {
       {isLoading ? (
         <LoadingState label="Memuat produk…" />
       ) : products.length ? (
-        <section className="overflow-hidden rounded-xl border border-[#e7dfd5] bg-[#fffdf9]">
+        <section className="overflow-hidden rounded-xl border border-[#eae2f3] bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[#faf7f2] text-xs text-[#81766c]">
+              <thead className="bg-[#faf7fd] text-xs text-[#6e677a]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Produk</th>
                   <th className="px-4 py-3 font-medium">Kategori</th>
@@ -204,7 +204,7 @@ export default function ProductManagement({ token }) {
               </thead>
               <tbody>
                 {products.map((product) => (
-                  <tr className="border-t border-[#eee7de]" key={product.id}>
+                  <tr className="border-t border-[#eae2f3]" key={product.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {product.image ? (
@@ -214,25 +214,25 @@ export default function ProductManagement({ token }) {
                             src={product.image}
                           />
                         ) : (
-                          <div className="h-11 w-11 rounded-lg bg-[#f1e9df]" />
+                          <div className="h-11 w-11 rounded-lg bg-[#f3edf9]" />
                         )}
                         <div>
-                          <p className="m-0 font-medium text-[#332820]">
+                          <p className="m-0 font-medium text-[#181322]">
                             {product.name}
                           </p>
-                          <p className="mb-0 mt-1 text-xs text-[#81766c]">
+                          <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                             {product.brand}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-[#675a4e]">
+                    <td className="px-4 py-3 text-[#6e677a]">
                       {product.category?.name || '—'}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#332820]">
+                    <td className="px-4 py-3 text-right tabular-nums text-[#181322]">
                       {formatPrice(product.price)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#332820]">
+                    <td className="px-4 py-3 text-right tabular-nums text-[#181322]">
                       {product.stock}
                     </td>
                     <td className="px-4 py-3">
@@ -240,7 +240,7 @@ export default function ProductManagement({ token }) {
                         className={`inline-flex rounded-full px-2.5 py-1 text-xs ${
                           product.is_active
                             ? 'bg-[#edf4ec] text-[#426047]'
-                            : 'bg-[#f2eee8] text-[#73695e]'
+                            : 'bg-[#f4effa] text-[#6e677a]'
                         }`}
                       >
                         {product.is_active ? 'Aktif' : 'Disembunyikan'}
@@ -259,7 +259,7 @@ export default function ProductManagement({ token }) {
                           Ubah
                         </button>
                         <button
-                          className="min-h-10 rounded-lg px-3 text-sm text-[#8b3429] transition-colors hover:bg-[#fff4f1] disabled:opacity-50"
+                          className="min-h-10 rounded-lg px-3 text-sm text-[#b42c47] transition-colors hover:bg-[#fdf2f4] disabled:opacity-50"
                           disabled={busyProductId === product.id}
                           onClick={() => handleDelete(product)}
                           type="button"
@@ -273,7 +273,7 @@ export default function ProductManagement({ token }) {
               </tbody>
             </table>
           </div>
-          <div className="border-t border-[#eee7de] px-4 py-1">
+          <div className="border-t border-[#eae2f3] px-4 py-1">
             <Pagination
               currentPage={meta?.current_page || page}
               lastPage={meta?.last_page || 1}

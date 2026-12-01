@@ -44,17 +44,14 @@ export default function StoreHeader({
           <Icon name={isMenuOpen ? 'close' : 'menu'} size={22} />
         </button>
 
-        {/* Brand Wordmark (centered/hidden compactly on mobile since Hero displays big PERFUME STORE, visible on tablet/desktop) */}
+        {/* Brand Wordmark (centered/hidden compactly on mobile since Hero displays big Aromatic, visible on tablet/desktop) */}
         <button
           className="hidden items-baseline gap-1.5 text-left md:flex"
           onClick={() => handleNav('home')}
           type="button"
         >
           <span className="text-lg font-extrabold tracking-tight text-[#181322]">
-            PERFUME
-          </span>
-          <span className="text-lg font-extrabold tracking-tight text-[#633e9e]">
-            STORE
+            Aromatic
           </span>
         </button>
 
@@ -71,11 +68,10 @@ export default function StoreHeader({
                 key={item.id}
                 onClick={() => handleNav(item.id)}
                 type="button"
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                  isActive
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${isActive
                     ? 'bg-[#f3edf9] text-[#633e9e]'
                     : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
-                }`}
+                  }`}
               >
                 {item.label}
               </button>
@@ -209,11 +205,10 @@ export default function StoreHeader({
                 key={item.id}
                 onClick={() => handleNav(item.id)}
                 type="button"
-                className={`rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
-                  activeTab === item.id
+                className={`rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${activeTab === item.id
                     ? 'bg-[#f3edf9] text-[#633e9e]'
                     : 'text-[#181322] hover:bg-[#faf7fd]'
-                }`}
+                  }`}
               >
                 {item.label}
               </button>

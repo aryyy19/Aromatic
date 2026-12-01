@@ -55,17 +55,23 @@ export default function AdminOverview({ onNavigate, token }) {
         recentOrders: orders.data.slice(0, 5),
       })
     } catch (requestError) {
-      if (requestError.name !== 'AbortError') {
+      if (!signal.aborted && requestError.name !== 'AbortError') {
         setError(requestError.message)
       }
     } finally {
-      setIsLoading(false)
+      if (!signal.aborted) {
+        setIsLoading(false)
+      }
     }
   }, [token])
 
   useEffect(() => {
     const controller = new AbortController()
-    loadSummary(controller.signal)
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        return loadSummary(controller.signal)
+      }
+    })
     return () => controller.abort()
   }, [loadSummary, reloadKey])
 
@@ -104,24 +110,24 @@ export default function AdminOverview({ onNavigate, token }) {
               { label: 'Pesanan', value: summary.orders },
             ].map((item) => (
               <article
-                className="rounded-xl border border-[#e7dfd5] bg-[#fffdf9] p-5"
+                className="rounded-xl border border-[#eae2f3] bg-white p-5"
                 key={item.label}
               >
-                <p className="m-0 text-sm text-[#675a4e]">{item.label}</p>
-                <p className="mb-0 mt-3 text-3xl font-medium tabular-nums text-[#332820]">
+                <p className="m-0 text-sm text-[#6e677a]">{item.label}</p>
+                <p className="mb-0 mt-3 text-3xl font-medium tabular-nums text-[#181322]">
                   {item.value.toLocaleString('id-ID')}
                 </p>
               </article>
             ))}
           </section>
 
-          <section className="mt-8 rounded-xl border border-[#e7dfd5] bg-[#fffdf9]">
-            <div className="flex flex-col gap-3 border-b border-[#eee7de] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="mt-8 rounded-xl border border-[#eae2f3] bg-white">
+            <div className="flex flex-col gap-3 border-b border-[#eae2f3] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="m-0 text-base font-medium text-[#332820]">
+                <h2 className="m-0 text-base font-medium text-[#181322]">
                   Pesanan terbaru
                 </h2>
-                <p className="mb-0 mt-1 text-xs text-[#81766c]">
+                <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                   Menampilkan data yang dikirim endpoint admin.
                 </p>
               </div>
@@ -136,7 +142,7 @@ export default function AdminOverview({ onNavigate, token }) {
             {summary.recentOrders.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left text-sm">
-                  <thead className="bg-[#faf7f2] text-xs text-[#81766c]">
+                  <thead className="bg-[#faf7fd] text-xs text-[#6e677a]">
                     <tr>
                       <th className="px-5 py-3 font-medium">Nomor pesanan</th>
                       <th className="px-5 py-3 font-medium">Tanggal</th>
@@ -146,17 +152,17 @@ export default function AdminOverview({ onNavigate, token }) {
                   </thead>
                   <tbody>
                     {summary.recentOrders.map((order) => (
-                      <tr className="border-t border-[#eee7de]" key={order.id}>
-                        <td className="px-5 py-4 font-medium text-[#332820]">
+                      <tr className="border-t border-[#eae2f3]" key={order.id}>
+                        <td className="px-5 py-4 font-medium text-[#181322]">
                           {order.order_number}
                         </td>
-                        <td className="px-5 py-4 text-[#675a4e]">
+                        <td className="px-5 py-4 text-[#6e677a]">
                           {formatDate(order.created_at)}
                         </td>
-                        <td className="px-5 py-4 text-[#675a4e]">
+                        <td className="px-5 py-4 text-[#6e677a]">
                           {statusLabels[order.status] || order.status}
                         </td>
-                        <td className="px-5 py-4 text-right tabular-nums text-[#332820]">
+                        <td className="px-5 py-4 text-right tabular-nums text-[#181322]">
                           {formatPrice(order.total_price)}
                         </td>
                       </tr>
@@ -165,7 +171,7 @@ export default function AdminOverview({ onNavigate, token }) {
                 </table>
               </div>
             ) : (
-              <p className="m-0 px-5 py-8 text-sm text-[#675a4e]">
+              <p className="m-0 px-5 py-8 text-sm text-[#6e677a]">
                 Belum ada pesanan untuk ditampilkan.
               </p>
             )}

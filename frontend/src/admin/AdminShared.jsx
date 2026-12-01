@@ -1,23 +1,23 @@
 import Icon from '../components/Icon'
 
 export const inputClass =
-  'min-h-11 w-full rounded-lg border border-[#ded5ca] bg-white px-3 text-sm text-[#332820] outline-none transition-colors focus:border-[#a45a32]'
+  'min-h-11 w-full rounded-lg border border-[#eae2f3] bg-white px-3 text-sm text-[#181322] outline-none transition-colors placeholder:text-[#968fa3] focus:border-[#633e9e]'
 
 export const primaryButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#8b4926] px-4 text-sm font-medium text-white transition-colors hover:bg-[#713a20] disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#6b43a8] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#57348f] disabled:cursor-not-allowed disabled:opacity-60'
 
 export const secondaryButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#ded5ca] bg-white px-4 text-sm text-[#675a4e] transition-colors hover:bg-[#f8f2ec] disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#eae2f3] bg-white px-4 text-sm text-[#6e677a] transition-colors hover:bg-[#f4effa] hover:text-[#633e9e] disabled:cursor-not-allowed disabled:opacity-60'
 
 export function PageHeading({ action, description, title }) {
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-serif text-3xl font-normal text-[#2c241e]">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#181322] sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="mb-0 mt-2 max-w-2xl text-sm leading-6 text-[#675a4e]">
+          <p className="mb-0 mt-2 max-w-2xl text-sm leading-6 text-[#6e677a]">
             {description}
           </p>
         )}
@@ -30,8 +30,8 @@ export function PageHeading({ action, description, title }) {
 export function AlertMessage({ children, onRetry, tone = 'error' }) {
   const styles =
     tone === 'success'
-      ? 'border-[#bfd2c3] bg-[#f1f7f1] text-[#365b3d]'
-      : 'border-[#e5b7ad] bg-[#fff4f1] text-[#8b3429]'
+      ? 'border-[#c9ddcd] bg-[#f2f8f3] text-[#365b3d]'
+      : 'border-[#f1c4cd] bg-[#fdf2f4] text-[#b42c47]'
 
   return (
     <div
@@ -56,7 +56,7 @@ export function LoadingState({ label = 'Memuat data…' }) {
   return (
     <div
       aria-live="polite"
-      className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-[#e7dfd5] bg-[#fffdf9] text-sm text-[#675a4e]"
+      className="flex min-h-48 items-center justify-center gap-3 rounded-xl border border-[#eae2f3] bg-white text-sm text-[#6e677a]"
     >
       <Icon className="animate-spin" name="grid" size={16} />
       {label}
@@ -66,7 +66,7 @@ export function LoadingState({ label = 'Memuat data…' }) {
 
 export function EmptyState({ children }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#d9cfc3] bg-[#fffdf9] px-5 py-12 text-center text-sm leading-6 text-[#675a4e]">
+    <div className="rounded-xl border border-dashed border-[#dfd3ef] bg-white px-5 py-12 text-center text-sm leading-6 text-[#6e677a]">
       {children}
     </div>
   )
@@ -75,7 +75,7 @@ export function EmptyState({ children }) {
 export function Pagination({ currentPage, lastPage, onChange, total }) {
   if (!lastPage || lastPage <= 1) {
     return (
-      <p className="mt-4 text-xs text-[#81766c]">
+      <p className="mt-4 text-xs text-[#6e677a]">
         {total ?? 0} data
       </p>
     )
@@ -83,7 +83,7 @@ export function Pagination({ currentPage, lastPage, onChange, total }) {
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-[#81766c]">
+      <p className="text-xs text-[#6e677a]">
         Halaman {currentPage} dari {lastPage} · {total} data
       </p>
       <div className="flex gap-2">

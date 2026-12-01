@@ -100,8 +100,8 @@ export default function CategoryManagement({ token }) {
         </div>
       )}
 
-      <section className="mb-5 rounded-xl border border-[#e7dfd5] bg-[#fffdf9] p-5">
-        <h2 className="m-0 text-base font-medium text-[#332820]">
+      <section className="mb-5 rounded-xl border border-[#eae2f3] bg-white p-5">
+        <h2 className="m-0 text-base font-medium text-[#181322]">
           {categoryToEdit ? 'Ubah kategori' : 'Tambah kategori'}
         </h2>
         <form
@@ -141,19 +141,19 @@ export default function CategoryManagement({ token }) {
       {isLoading ? (
         <LoadingState label="Memuat kategori…" />
       ) : categories.length ? (
-        <section className="overflow-hidden rounded-xl border border-[#e7dfd5] bg-[#fffdf9]">
-          <div className="border-b border-[#eee7de] px-5 py-4">
-            <h2 className="m-0 text-base font-medium text-[#332820]">
+        <section className="overflow-hidden rounded-xl border border-[#eae2f3] bg-white">
+          <div className="border-b border-[#eae2f3] px-5 py-4">
+            <h2 className="m-0 text-base font-medium text-[#181322]">
               Daftar kategori
             </h2>
           </div>
-          <ul className="m-0 list-none divide-y divide-[#eee7de] p-0">
+          <ul className="m-0 list-none divide-y divide-[#eae2f3] p-0">
             {categories.map((category) => (
               <li
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
                 key={category.id}
               >
-                <span className="text-sm text-[#332820]">{category.name}</span>
+                <span className="text-sm text-[#181322]">{category.name}</span>
                 <div className="flex gap-2">
                   <button
                     className={secondaryButtonClass}
@@ -166,7 +166,7 @@ export default function CategoryManagement({ token }) {
                     Ubah
                   </button>
                   <button
-                    className="min-h-10 rounded-lg px-3 text-sm text-[#8b3429] transition-colors hover:bg-[#fff4f1]"
+                    className="min-h-10 rounded-lg px-3 text-sm text-[#b42c47] transition-colors hover:bg-[#fdf2f4]"
                     onClick={() => handleDelete(category)}
                     type="button"
                   >

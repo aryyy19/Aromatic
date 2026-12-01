@@ -66,7 +66,7 @@ export default function CartDrawer({
               Pesanan Dikonfirmasi
             </h3>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#6e677a]">
-              Terima kasih telah berbelanja di Perfume Store. Parfum pilihan Anda sedang disiapkan.
+              Terima kasih telah berbelanja di Aromatic. Parfum pilihan Anda sedang disiapkan.
             </p>
             <button
               className="mt-6 rounded-2xl bg-[#6b43a8] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#57348f]"

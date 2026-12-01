@@ -52,16 +52,16 @@ function OrderDetailDialog({ onClose, orderId, token }) {
   }, [orderId, token])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#211b16]/45 p-0 sm:items-center sm:p-5">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#181322]/45 p-0 sm:items-center sm:p-5">
       <section
         aria-labelledby="order-detail-title"
         aria-modal="true"
-        className="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-t-2xl bg-[#fffdf9] p-5 sm:rounded-2xl sm:p-7"
+        className="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl sm:p-7"
         role="dialog"
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2
-            className="m-0 font-serif text-2xl font-normal text-[#2c241e]"
+            className="m-0 text-2xl font-semibold tracking-tight text-[#181322]"
             id="order-detail-title"
           >
             Detail pesanan
@@ -80,57 +80,57 @@ function OrderDetailDialog({ onClose, orderId, token }) {
           <AlertMessage>{error}</AlertMessage>
         ) : order ? (
           <>
-            <dl className="grid grid-cols-2 gap-4 rounded-xl bg-[#faf7f2] p-4 text-sm">
+            <dl className="grid grid-cols-2 gap-4 rounded-xl bg-[#faf7fd] p-4 text-sm">
               <div>
-                <dt className="text-xs text-[#81766c]">Nomor pesanan</dt>
-                <dd className="mb-0 mt-1 font-medium text-[#332820]">
+                <dt className="text-xs text-[#6e677a]">Nomor pesanan</dt>
+                <dd className="mb-0 mt-1 font-medium text-[#181322]">
                   {order.order_number}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#81766c]">Status</dt>
-                <dd className="mb-0 mt-1 text-[#332820]">
+                <dt className="text-xs text-[#6e677a]">Status</dt>
+                <dd className="mb-0 mt-1 text-[#181322]">
                   {statusLabel(order.status)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#81766c]">Metode pembayaran</dt>
-                <dd className="mb-0 mt-1 text-[#332820]">
+                <dt className="text-xs text-[#6e677a]">Metode pembayaran</dt>
+                <dd className="mb-0 mt-1 text-[#181322]">
                   {order.payment_method}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-[#81766c]">Tanggal</dt>
-                <dd className="mb-0 mt-1 text-[#332820]">
+                <dt className="text-xs text-[#6e677a]">Tanggal</dt>
+                <dd className="mb-0 mt-1 text-[#181322]">
                   {formatDate(order.created_at)}
                 </dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-xs text-[#81766c]">Alamat pengiriman</dt>
-                <dd className="mb-0 mt-1 whitespace-pre-line text-[#332820]">
+                <dt className="text-xs text-[#6e677a]">Alamat pengiriman</dt>
+                <dd className="mb-0 mt-1 whitespace-pre-line text-[#181322]">
                   {order.shipping_address}
                 </dd>
               </div>
             </dl>
 
-            <h3 className="mb-3 mt-6 text-sm font-medium text-[#332820]">
+            <h3 className="mb-3 mt-6 text-sm font-medium text-[#181322]">
               Item pesanan
             </h3>
-            <div className="divide-y divide-[#eee7de] rounded-xl border border-[#e7dfd5]">
+            <div className="divide-y divide-[#eae2f3] rounded-xl border border-[#eae2f3]">
               {order.items?.map((item) => (
                 <div
                   className="flex items-center justify-between gap-4 px-4 py-3"
                   key={item.id}
                 >
                   <div>
-                    <p className="m-0 text-sm font-medium text-[#332820]">
+                    <p className="m-0 text-sm font-medium text-[#181322]">
                       {item.product?.name || 'Produk tidak tersedia'}
                     </p>
-                    <p className="mb-0 mt-1 text-xs text-[#81766c]">
+                    <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                       {item.quantity} × {formatPrice(item.price)}
                     </p>
                   </div>
-                  <span className="text-sm tabular-nums text-[#332820]">
+                  <span className="text-sm tabular-nums text-[#181322]">
                     {formatPrice(item.subtotal)}
                   </span>
                 </div>
@@ -222,10 +222,10 @@ export default function OrderManagement({ token }) {
       {isLoading ? (
         <LoadingState label="Memuat pesanan…" />
       ) : orders.length ? (
-        <section className="overflow-hidden rounded-xl border border-[#e7dfd5] bg-[#fffdf9]">
+        <section className="overflow-hidden rounded-xl border border-[#eae2f3] bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-left text-sm">
-              <thead className="bg-[#faf7f2] text-xs text-[#81766c]">
+              <thead className="bg-[#faf7fd] text-xs text-[#6e677a]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Pesanan</th>
                   <th className="px-4 py-3 font-medium">Tanggal</th>
@@ -236,20 +236,20 @@ export default function OrderManagement({ token }) {
               </thead>
               <tbody>
                 {orders.map((order) => (
-                  <tr className="border-t border-[#eee7de]" key={order.id}>
-                    <td className="px-4 py-4 font-medium text-[#332820]">
+                  <tr className="border-t border-[#eae2f3]" key={order.id}>
+                    <td className="px-4 py-4 font-medium text-[#181322]">
                       {order.order_number}
                     </td>
-                    <td className="px-4 py-4 text-[#675a4e]">
+                    <td className="px-4 py-4 text-[#6e677a]">
                       {formatDate(order.created_at)}
                     </td>
-                    <td className="px-4 py-4 text-right tabular-nums text-[#332820]">
+                    <td className="px-4 py-4 text-right tabular-nums text-[#181322]">
                       {formatPrice(order.total_price)}
                     </td>
                     <td className="px-4 py-4">
                       <select
                         aria-label={`Status ${order.order_number}`}
-                        className="min-h-10 rounded-lg border border-[#ded5ca] bg-white px-2 text-sm text-[#40372f] outline-none focus:border-[#a45a32] disabled:opacity-60"
+                        className="min-h-10 rounded-lg border border-[#eae2f3] bg-white px-2 text-sm text-[#181322] outline-none focus:border-[#633e9e] disabled:opacity-60"
                         disabled={
                           order.status === 'cancelled' ||
                           busyOrderId === order.id
@@ -280,7 +280,7 @@ export default function OrderManagement({ token }) {
               </tbody>
             </table>
           </div>
-          <div className="border-t border-[#eee7de] px-4 py-1">
+          <div className="border-t border-[#eae2f3] px-4 py-1">
             <Pagination
               currentPage={meta?.current_page || page}
               lastPage={meta?.last_page || 1}

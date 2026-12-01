@@ -9,8 +9,7 @@ export default function HeroBanner({ featuredProduct, onShopNow }) {
           className="text-[30px] font-extrabold leading-[1.03] tracking-tight sm:text-4xl lg:text-[42px]"
           id="store-brand-title"
         >
-          <span className="block text-[#181322]">PERFUME</span>
-          <span className="block text-[#633e9e]">STORE</span>
+          <span className="block text-[#181322]">Aromatic</span>
         </h1>
         <p className="mt-1.5 text-xs font-medium text-[#7c7488] sm:text-sm">
           Temukan aroma khas Anda

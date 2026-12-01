@@ -34,11 +34,10 @@ export default function StoreLayout({
 
         <footer className="mt-8 hidden flex-col items-center justify-between gap-4 border-t border-[#eae2f3] pt-6 text-xs text-[#6e677a] sm:flex sm:flex-row">
           <div className="flex items-center gap-2 font-extrabold tracking-tight">
-            <span className="text-[#181322]">PERFUME</span>
-            <span className="text-[#633e9e]">STORE</span>
+            <span className="text-[#181322]">Aromatic</span>
           </div>
           <p>Temukan aroma khas Anda — koleksi parfum pilihan terbaik.</p>
-          <span>© 2026 Perfume Store</span>
+          <span>© 2026 Aromatic</span>
         </footer>
       </main>
 
