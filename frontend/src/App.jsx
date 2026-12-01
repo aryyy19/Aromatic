@@ -1,35 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
-import StoreLayout from './layouts/StoreLayout'
-import HomePage from './pages/HomePage'
-import LoginPage from './pages/LoginPage'
-import CartDrawer from './components/CartDrawer'
-import ProductDetailModal from './components/ProductDetailModal'
-import ProfileSidebar from './components/ProfileSidebar'
-import useAuth from './hooks/useAuth'
-import useCatalog from './hooks/useCatalog'
-import AdminApp from './admin/AdminApp'
-
-const WISHLIST_STORAGE_KEY = 'perfume_store_wishlist'
-const CART_STORAGE_KEY = 'perfume_store_cart'
+import { useCallback, useContext, useEffect, useState } from 'react'
+import StoreLayout from './layouts/PublicLayout'
+import HomePage from './pages/public/HomePage'
+import LoginPage from './pages/public/LoginPage'
+import CartDrawer from './components/common/CartDrawer'
+import ProductDetailModal from './components/catalog/ProductDetailModal'
+import ProfileSidebar from './components/common/ProfileSidebar'
+import { AuthContext } from './context/authState'
+import { CatalogContext } from './context/catalogState'
+import { CatalogProvider } from './context/CatalogContext'
+import { StoreContext } from './context/storeState'
+import { StoreProvider } from './context/StoreContext'
+import AdminApp from './pages/admin/AdminApp'
 
 function normalizePathname(pathname) {
   return pathname.replace(/\/+$/, '') || '/'
-}
-
-function readStoredJson(key, fallback) {
-  try {
-    const raw = window.localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : fallback
-  } catch {
-    return fallback
-  }
 }
 
 function App() {
   const [pathname, setPathname] = useState(() =>
     normalizePathname(window.location.pathname),
   )
-  const auth = useAuth()
+  const auth = useContext(AuthContext)
 
   useEffect(() => {
     function handlePopState() {
@@ -106,94 +97,38 @@ function App() {
 }
 
 function Storefront({ auth, onNavigate }) {
-  const catalog = useCatalog()
+  return (
+    <StoreProvider>
+      <CatalogProvider>
+        <StorefrontContent auth={auth} onNavigate={onNavigate} />
+      </CatalogProvider>
+    </StoreProvider>
+  )
+}
+
+function StorefrontContent({ auth, onNavigate }) {
+  const catalog = useContext(CatalogContext)
+  const {
+    addItem,
+    cart,
+    cartCount,
+    clearCart,
+    removeItem,
+    toggleWishlist,
+    updateItemQuantity,
+    wishlistIds,
+  } = useContext(StoreContext)
   const [activeTab, setActiveTab] = useState('home')
   const [showAllHome, setShowAllHome] = useState(false)
-  const [cart, setCart] = useState(() => readStoredJson(CART_STORAGE_KEY, []))
-  const [wishlistIds, setWishlistIds] = useState(() =>
-    readStoredJson(WISHLIST_STORAGE_KEY, [101, 102, 103]),
-  )
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState(null)
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [cart])
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        WISHLIST_STORAGE_KEY,
-        JSON.stringify(wishlistIds),
-      )
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [wishlistIds])
-
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
-
   function addToCart(product, quantityToAdd = 1) {
     if (product.stock < 1) return
-    const qty = Math.max(1, quantityToAdd)
-
-    setCart((currentCart) => {
-      const existing = currentCart.find((item) => item.product.id === product.id)
-
-      if (existing) {
-        return currentCart.map((item) =>
-          item.product.id === product.id
-            ? {
-                ...item,
-                quantity: Math.min(
-                  item.quantity + qty,
-                  product.stock || 99,
-                ),
-              }
-            : item,
-        )
-      }
-
-      return [
-        ...currentCart,
-        { product, quantity: Math.min(qty, product.stock || 99) },
-      ]
-    })
-
+    addItem(product, quantityToAdd)
     setSelectedProduct(null)
     setIsCartOpen(true)
-  }
-
-  function updateCartQuantity(productId, quantity) {
-    if (quantity < 1) return
-    setCart((currentCart) =>
-      currentCart.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item,
-      ),
-    )
-  }
-
-  function removeFromCart(productId) {
-    setCart((currentCart) =>
-      currentCart.filter((item) => item.product.id !== productId),
-    )
-  }
-
-  function clearCart() {
-    setCart([])
-  }
-
-  function toggleWishlist(productId) {
-    setWishlistIds((prev) =>
-      prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId],
-    )
   }
 
   function handleSelectCategoryFromHeader(genderKey) {
@@ -252,8 +187,8 @@ function Storefront({ auth, onNavigate }) {
           cart={cart}
           onClearCart={clearCart}
           onClose={() => setIsCartOpen(false)}
-          onRemove={removeFromCart}
-          onUpdateQuantity={updateCartQuantity}
+          onRemove={removeItem}
+          onUpdateQuantity={updateItemQuantity}
         />
       )}
 

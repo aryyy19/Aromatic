@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from './Icon'
-import { getUserOrders } from '../services/authApi'
-import formatPrice from '../utils/formatPrice'
+import { getUserOrders } from '../../api/authApi'
+import formatPrice from './formatPrice'
 
 const ORDER_STATUS_LABELS = {
   pending: 'Menunggu',

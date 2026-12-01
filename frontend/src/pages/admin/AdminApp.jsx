@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import AdminLayout from './AdminLayout'
-import AdminOverview from './pages/AdminOverview'
-import CategoryManagement from './pages/CategoryManagement'
-import OrderManagement from './pages/OrderManagement'
-import ProductManagement from './pages/ProductManagement'
+import AdminLayout from '../../layouts/AdminLayout'
+import AdminOverview from './AdminOverview'
+import CategoryManagement from './CategoryManagement'
+import OrderManagement from './OrderManagement'
+import ProductManagement from './ProductManagement'
 
 export default function AdminApp({ auth, onNavigate }) {
   const [activePage, setActivePage] = useState('overview')

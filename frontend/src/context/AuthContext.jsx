@@ -4,59 +4,16 @@ import {
   loginAccount,
   logoutAccount,
   registerAccount,
-} from '../services/authApi'
+} from '../api/authApi'
+import {
+  AuthContext,
+  clearAuthSession,
+  persistAuthSession,
+  readInitialToken,
+  readStoredUser,
+} from './authState'
 
-export const AUTH_TOKEN_KEY = 'perfume_store_auth_token'
-export const AUTH_USER_KEY = 'perfume_store_auth_user'
-export const ADMIN_TOKEN_KEY = 'farfume-admin-token'
-
-function readStoredUser() {
-  try {
-    const raw = window.localStorage.getItem(AUTH_USER_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
-function readInitialToken() {
-  try {
-    return (
-      window.localStorage.getItem(AUTH_TOKEN_KEY) ||
-      window.sessionStorage.getItem(ADMIN_TOKEN_KEY) ||
-      null
-    )
-  } catch {
-    return null
-  }
-}
-
-export function persistAuthSession(token, user) {
-  try {
-    window.localStorage.setItem(AUTH_TOKEN_KEY, token)
-    window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user))
-
-    if (user?.role === 'admin') {
-      window.sessionStorage.setItem(ADMIN_TOKEN_KEY, token)
-    } else {
-      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY)
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export function clearAuthSession() {
-  try {
-    window.localStorage.removeItem(AUTH_TOKEN_KEY)
-    window.localStorage.removeItem(AUTH_USER_KEY)
-    window.sessionStorage.removeItem(ADMIN_TOKEN_KEY)
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-export default function useAuth() {
+export function AuthProvider({ children }) {
   const [token, setToken] = useState(readInitialToken)
   const [user, setUser] = useState(() => (readInitialToken() ? readStoredUser() : null))
   const [isCheckingAuth, setIsCheckingAuth] = useState(() => Boolean(readInitialToken()))
@@ -141,7 +98,7 @@ export default function useAuth() {
     setUser(nextToken ? readStoredUser() : null)
   }, [])
 
-  return {
+  const value = {
     isAuthenticated: Boolean(token && user),
     isCheckingAuth,
     login,
@@ -151,4 +108,6 @@ export default function useAuth() {
     token,
     user,
   }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -3,7 +3,7 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
-} from '../AdminShared'
+} from '../../components/admin/AdminShared'
 
 export default function ProductForm({
   categories,

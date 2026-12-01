@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getCategories, getProducts } from '../services/catalogApi'
+import { getCategories, getProducts } from '../api/catalogApi'
+import { CatalogContext } from './catalogState'
 import {
   DEFAULT_CATEGORIES,
   FALLBACK_PRODUCTS,
   enrichProduct,
-} from '../data/fallbackCatalog'
+} from './catalogData'
 
 function filterFallbackProducts(items, { search, categoryId, gender }) {
   const q = search.trim().toLowerCase()
@@ -22,7 +23,7 @@ function filterFallbackProducts(items, { search, categoryId, gender }) {
   })
 }
 
-export default function useCatalog() {
+export function CatalogProvider({ children }) {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
   const [rawProducts, setRawProducts] = useState(FALLBACK_PRODUCTS)
   const [isUsingFallback, setIsUsingFallback] = useState(true)
@@ -109,7 +110,7 @@ export default function useCatalog() {
     })
   }, [categoryId, gender, isUsingFallback, rawProducts, search])
 
-  return {
+  const value = {
     categories,
     categoryId,
     clearFilters() {
@@ -131,4 +132,10 @@ export default function useCatalog() {
     setGender,
     setSearchInput,
   }
+
+  return (
+    <CatalogContext.Provider value={value}>
+      {children}
+    </CatalogContext.Provider>
+  )
 }

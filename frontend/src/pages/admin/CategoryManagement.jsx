@@ -3,7 +3,7 @@ import {
   deleteAdminCategory,
   getAdminCategories,
   saveAdminCategory,
-} from '../adminApi'
+} from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -12,7 +12,7 @@ import {
   PageHeading,
   primaryButtonClass,
   secondaryButtonClass,
-} from '../AdminShared'
+} from '../../components/admin/AdminShared'
 
 export default function CategoryManagement({ token }) {
   const [categories, setCategories] = useState([])

@@ -1,9 +1,9 @@
-import HeroBanner from '../components/HeroBanner'
-import CategoryRail from '../components/CategoryRail'
-import ProductCard from '../components/ProductCard'
-import SearchToolbar from '../components/SearchToolbar'
-import Icon from '../components/Icon'
-import { DEFAULT_CATEGORIES } from '../data/fallbackCatalog'
+import HeroBanner from '../../components/catalog/HeroBanner'
+import CategoryRail from '../../components/catalog/CategoryRail'
+import ProductCard from '../../components/catalog/ProductCard'
+import SearchToolbar from '../../components/catalog/SearchToolbar'
+import Icon from '../../components/common/Icon'
+import { DEFAULT_CATEGORIES } from '../../context/catalogData'
 
 function ProductSkeletonGrid() {
   return (

@@ -1,7 +1,7 @@
-import Icon from './Icon'
+import Icon from '../common/Icon'
 import ProductImage from './ProductImage'
-import formatPrice from '../utils/formatPrice'
-import { getGenderLabel } from '../data/fallbackCatalog'
+import formatPrice from '../common/formatPrice'
+import { getGenderLabel } from '../../context/catalogData'
 
 export default function ProductCard({
   isWishlisted,

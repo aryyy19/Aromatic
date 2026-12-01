@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import Icon from './Icon'
+import Icon from '../common/Icon'
 import NoteIllustration from './NoteIllustration'
-import formatPrice from '../utils/formatPrice'
+import formatPrice from '../common/formatPrice'
 
 export default function ProductDetailModal({
   isWishlisted,

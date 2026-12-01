@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import formatPrice from '../../utils/formatPrice'
+import formatPrice from '../../components/common/formatPrice'
 import {
   deleteAdminProduct,
   getAdminCategories,
   getAdminProducts,
   saveAdminProduct,
-} from '../adminApi'
+} from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -15,7 +15,7 @@ import {
   Pagination,
   primaryButtonClass,
   secondaryButtonClass,
-} from '../AdminShared'
+} from '../../components/admin/AdminShared'
 import ProductForm from './ProductForm'
 
 export default function ProductManagement({ token }) {

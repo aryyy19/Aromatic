@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Icon from '../components/Icon'
+import Icon from '../../components/common/Icon'
 
 const INPUT_CLASS =
   'mt-1.5 h-11 w-full rounded-xl border border-[#e3d9ef] bg-[#fcfbfe] px-3.5 text-sm text-[#181322] placeholder-[#9b92ab] outline-none transition-colors focus:border-[#633e9e] focus:bg-white'

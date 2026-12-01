@@ -1,5 +1,5 @@
-import Icon from './Icon'
-import { DEFAULT_CATEGORIES } from '../data/fallbackCatalog'
+import Icon from '../common/Icon'
+import { DEFAULT_CATEGORIES } from '../../context/catalogData'
 
 export default function SearchToolbar({
   apiCategories = [],

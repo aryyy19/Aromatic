@@ -1,4 +1,4 @@
-import Icon from './Icon'
+import Icon from '../common/Icon'
 
 function resolveCategoryIcon(category) {
   const key = (category.icon || category.slug || category.name || '').toLowerCase()

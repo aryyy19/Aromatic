@@ -1,5 +1,5 @@
-import StoreHeader from '../components/StoreHeader'
-import BottomNavigation from '../components/BottomNavigation'
+import StoreHeader from '../components/common/StoreHeader'
+import BottomNavigation from '../components/common/BottomNavigation'
 
 export default function StoreLayout({
   activeTab,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import formatPrice from '../../utils/formatPrice'
-import { getAdminOrder, getAdminOrders, updateAdminOrderStatus } from '../adminApi'
+import formatPrice from '../../components/common/formatPrice'
+import { getAdminOrder, getAdminOrders, updateAdminOrderStatus } from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -8,7 +8,7 @@ import {
   PageHeading,
   Pagination,
   secondaryButtonClass,
-} from '../AdminShared'
+} from '../../components/admin/AdminShared'
 
 const orderStatuses = [
   { value: 'pending', label: 'Menunggu' },

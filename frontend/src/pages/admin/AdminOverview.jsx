@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import formatPrice from '../../utils/formatPrice'
+import formatPrice from '../../components/common/formatPrice'
 import {
   getAdminCategories,
   getAdminOrders,
   getAdminProducts,
-} from '../adminApi'
+} from '../../api/adminApi'
 import {
   AlertMessage,
   LoadingState,
   PageHeading,
   secondaryButtonClass,
-} from '../AdminShared'
+} from '../../components/admin/AdminShared'
 
 function getTotal(payload) {
   return payload.meta?.total ?? payload.data.length

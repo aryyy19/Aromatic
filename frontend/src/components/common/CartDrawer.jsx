@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from './Icon'
-import ProductImage from './ProductImage'
-import formatPrice from '../utils/formatPrice'
+import ProductImage from '../catalog/ProductImage'
+import formatPrice from './formatPrice'
 
 export default function CartDrawer({
   cart,

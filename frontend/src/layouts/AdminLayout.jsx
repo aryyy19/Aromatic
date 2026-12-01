@@ -1,4 +1,4 @@
-import Icon from '../components/Icon'
+import Icon from '../components/common/Icon'
 
 const navigation = [
   { id: 'overview', label: 'Ringkasan', icon: 'grid' },
