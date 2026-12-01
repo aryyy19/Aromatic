@@ -1,0 +1,308 @@
+import { useEffect, useState } from 'react'
+import formatPrice from '../../utils/formatPrice'
+import { getAdminOrder, getAdminOrders, updateAdminOrderStatus } from '../adminApi'
+import {
+  AlertMessage,
+  EmptyState,
+  LoadingState,
+  PageHeading,
+  Pagination,
+  secondaryButtonClass,
+} from '../AdminShared'
+
+const orderStatuses = [
+  { value: 'pending', label: 'Menunggu' },
+  { value: 'paid', label: 'Dibayar' },
+  { value: 'shipped', label: 'Dikirim' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+]
+
+function statusLabel(status) {
+  return orderStatuses.find((item) => item.value === status)?.label || status
+}
+
+function formatDate(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date)
+}
+
+function OrderDetailDialog({ onClose, orderId, token }) {
+  const [order, setOrder] = useState(null)
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getAdminOrder(token, orderId, controller.signal)
+      .then((response) => setOrder(response.data))
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [orderId, token])
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#211b16]/45 p-0 sm:items-center sm:p-5">
+      <section
+        aria-labelledby="order-detail-title"
+        aria-modal="true"
+        className="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-t-2xl bg-[#fffdf9] p-5 sm:rounded-2xl sm:p-7"
+        role="dialog"
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2
+            className="m-0 font-serif text-2xl font-normal text-[#2c241e]"
+            id="order-detail-title"
+          >
+            Detail pesanan
+          </h2>
+          <button
+            className={secondaryButtonClass}
+            onClick={onClose}
+            type="button"
+          >
+            Tutup
+          </button>
+        </div>
+        {isLoading ? (
+          <LoadingState label="Memuat detail pesanan…" />
+        ) : error ? (
+          <AlertMessage>{error}</AlertMessage>
+        ) : order ? (
+          <>
+            <dl className="grid grid-cols-2 gap-4 rounded-xl bg-[#faf7f2] p-4 text-sm">
+              <div>
+                <dt className="text-xs text-[#81766c]">Nomor pesanan</dt>
+                <dd className="mb-0 mt-1 font-medium text-[#332820]">
+                  {order.order_number}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#81766c]">Status</dt>
+                <dd className="mb-0 mt-1 text-[#332820]">
+                  {statusLabel(order.status)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#81766c]">Metode pembayaran</dt>
+                <dd className="mb-0 mt-1 text-[#332820]">
+                  {order.payment_method}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[#81766c]">Tanggal</dt>
+                <dd className="mb-0 mt-1 text-[#332820]">
+                  {formatDate(order.created_at)}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs text-[#81766c]">Alamat pengiriman</dt>
+                <dd className="mb-0 mt-1 whitespace-pre-line text-[#332820]">
+                  {order.shipping_address}
+                </dd>
+              </div>
+            </dl>
+
+            <h3 className="mb-3 mt-6 text-sm font-medium text-[#332820]">
+              Item pesanan
+            </h3>
+            <div className="divide-y divide-[#eee7de] rounded-xl border border-[#e7dfd5]">
+              {order.items?.map((item) => (
+                <div
+                  className="flex items-center justify-between gap-4 px-4 py-3"
+                  key={item.id}
+                >
+                  <div>
+                    <p className="m-0 text-sm font-medium text-[#332820]">
+                      {item.product?.name || 'Produk tidak tersedia'}
+                    </p>
+                    <p className="mb-0 mt-1 text-xs text-[#81766c]">
+                      {item.quantity} × {formatPrice(item.price)}
+                    </p>
+                  </div>
+                  <span className="text-sm tabular-nums text-[#332820]">
+                    {formatPrice(item.subtotal)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 px-4 py-4 text-sm font-medium">
+                <span>Total</span>
+                <span className="tabular-nums">{formatPrice(order.total_price)}</span>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </section>
+    </div>
+  )
+}
+
+export default function OrderManagement({ token }) {
+  const [orders, setOrders] = useState([])
+  const [meta, setMeta] = useState(null)
+  const [page, setPage] = useState(1)
+  const [selectedOrderId, setSelectedOrderId] = useState(null)
+  const [busyOrderId, setBusyOrderId] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getAdminOrders(token, page, controller.signal)
+      .then((response) => {
+        setOrders(response.data)
+        setMeta(response.meta)
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [page, reloadKey, token])
+
+  async function handleStatusChange(order, status) {
+    setBusyOrderId(order.id)
+    setError('')
+    setNotice('')
+
+    try {
+      await updateAdminOrderStatus(token, order.id, status)
+      setNotice(`Status pesanan ${order.order_number} berhasil diperbarui.`)
+      setIsLoading(true)
+      setReloadKey((key) => key + 1)
+    } catch (updateError) {
+      setError(updateError.message)
+    } finally {
+      setBusyOrderId(null)
+    }
+  }
+
+  return (
+    <>
+      <PageHeading
+        description="Periksa detail pesanan dan perbarui status sesuai proses pemenuhan."
+        title="Pesanan"
+      />
+
+      {error && (
+        <div className="mb-4">
+          <AlertMessage
+            onRetry={() => {
+              setIsLoading(true)
+              setError('')
+              setReloadKey((key) => key + 1)
+            }}
+          >
+            {error}
+          </AlertMessage>
+        </div>
+      )}
+      {notice && (
+        <div className="mb-4">
+          <AlertMessage tone="success">{notice}</AlertMessage>
+        </div>
+      )}
+
+      {isLoading ? (
+        <LoadingState label="Memuat pesanan…" />
+      ) : orders.length ? (
+        <section className="overflow-hidden rounded-xl border border-[#e7dfd5] bg-[#fffdf9]">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] text-left text-sm">
+              <thead className="bg-[#faf7f2] text-xs text-[#81766c]">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Pesanan</th>
+                  <th className="px-4 py-3 font-medium">Tanggal</th>
+                  <th className="px-4 py-3 text-right font-medium">Total</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 text-right font-medium">Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr className="border-t border-[#eee7de]" key={order.id}>
+                    <td className="px-4 py-4 font-medium text-[#332820]">
+                      {order.order_number}
+                    </td>
+                    <td className="px-4 py-4 text-[#675a4e]">
+                      {formatDate(order.created_at)}
+                    </td>
+                    <td className="px-4 py-4 text-right tabular-nums text-[#332820]">
+                      {formatPrice(order.total_price)}
+                    </td>
+                    <td className="px-4 py-4">
+                      <select
+                        aria-label={`Status ${order.order_number}`}
+                        className="min-h-10 rounded-lg border border-[#ded5ca] bg-white px-2 text-sm text-[#40372f] outline-none focus:border-[#a45a32] disabled:opacity-60"
+                        disabled={
+                          order.status === 'cancelled' ||
+                          busyOrderId === order.id
+                        }
+                        onChange={(event) =>
+                          handleStatusChange(order, event.target.value)
+                        }
+                        value={order.status}
+                      >
+                        {orderStatuses.map((status) => (
+                          <option key={status.value} value={status.value}>
+                            {status.label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      <button
+                        className={secondaryButtonClass}
+                        onClick={() => setSelectedOrderId(order.id)}
+                        type="button"
+                      >
+                        Lihat
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-[#eee7de] px-4 py-1">
+            <Pagination
+              currentPage={meta?.current_page || page}
+              lastPage={meta?.last_page || 1}
+              onChange={(nextPage) => {
+                setIsLoading(true)
+                setPage(nextPage)
+              }}
+              total={meta?.total ?? orders.length}
+            />
+          </div>
+        </section>
+      ) : (
+        <EmptyState>Belum ada pesanan.</EmptyState>
+      )}
+
+      {selectedOrderId && (
+        <OrderDetailDialog
+          onClose={() => setSelectedOrderId(null)}
+          orderId={selectedOrderId}
+          token={token}
+        />
+      )}
+    </>
+  )
+}

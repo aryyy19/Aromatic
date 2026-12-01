@@ -4,8 +4,17 @@ import HomePage from './pages/HomePage'
 import CartDrawer from './components/CartDrawer'
 import ProductDetailModal from './components/ProductDetailModal'
 import useCatalog from './hooks/useCatalog'
+import AdminApp from './admin/AdminApp'
 
 function App() {
+  if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+    return <AdminApp />
+  }
+
+  return <Storefront />
+}
+
+function Storefront() {
   const catalog = useCatalog()
   const [cart, setCart] = useState([])
   const [isCartOpen, setIsCartOpen] = useState(false)
