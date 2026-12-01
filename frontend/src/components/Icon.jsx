@@ -1,8 +1,9 @@
 const iconPaths = {
-  arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  arrowLeft: <path d="M19 12H5m6 6-6-6 6-6" />,
+  arrowRight: <path d="M5 12h14m-6-6 6 6-6 6" />,
   bag: (
     <>
-      <path d="M5 8h14l1 12H4L5 8Z" />
+      <path d="M6 8h12l1 12H5L6 8Z" />
       <path d="M9 8a3 3 0 0 1 6 0" />
     </>
   ),
@@ -14,54 +15,138 @@ const iconPaths = {
   ),
   bottle: (
     <>
-      <path d="M9 3h6" />
-      <path d="M10 3v5l-3 3v10h10V11l-3-3V3" />
-      <path d="M8 14h8" />
+      <path d="M9.5 3h5" />
+      <path d="M10.5 3v3.5l-3.5 3V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9.5l-3.5-3V3" />
+      <path d="M8.5 13h7" />
     </>
   ),
-  close: <path d="m6 6 12 12M18 6 6 18" />,
-  filter: (
+  cart: (
     <>
-      <path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5Z" />
+      <circle cx="9" cy="20" r="1.25" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="20" r="1.25" fill="currentColor" stroke="none" />
+      <path d="M3 4h2.5l2.2 10.5a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6.2" />
+    </>
+  ),
+  chevronLeft: <path d="m14.5 6.5-5 5.5 5 5.5" />,
+  chevronRight: <path d="m9.5 6.5 5 5.5-5 5.5" />,
+  check: <path d="m5 12.5 4.2 4.2L19 7" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.75" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c6 0 9.5 6 9.5 6a16.8 16.8 0 0 1-3.3 4" />
+      <path d="M6.6 6.6C4.2 8.2 2.5 12 2.5 12s3.5 6 9.5 6c1.5 0 2.9-.3 4.1-.9" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </>
+  ),
+  filter: <path d="M4 6h16l-6 7.2V19l-4-2v-3.8L4 6Z" />,
+  gift: (
+    <>
+      <rect x="4" y="8" width="16" height="4" rx="1" />
+      <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
+      <path d="M12 8v12" />
+      <path d="M12 8H8.8a2 2 0 1 1 0-4C11 4 12 8 12 8Z" />
+      <path d="M12 8h3.2a2 2 0 1 0 0-4C13 4 12 8 12 8Z" />
     </>
   ),
   grid: (
     <>
-      <rect height="6" rx="1" width="6" x="4" y="4" />
-      <rect height="6" rx="1" width="6" x="14" y="4" />
-      <rect height="6" rx="1" width="6" x="4" y="14" />
-      <rect height="6" rx="1" width="6" x="14" y="14" />
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
     </>
   ),
-  heart: <path d="M20.8 8.7c0 5.3-8.8 10.1-8.8 10.1S3.2 14 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />,
-  home: <path d="m3 10 9-7 9 7v10h-6v-6H9v6H3V10Z" />,
+  heart: (
+    <path d="M20.4 8.6c0 5.1-8.4 9.9-8.4 9.9S3.6 13.7 3.6 8.6A4.5 4.5 0 0 1 12 6.2a4.5 4.5 0 0 1 8.4 2.4Z" />
+  ),
+  home: <path d="m3.5 10.5 8.5-7 8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1v-9.5Z" />,
+  login: (
+    <>
+      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+      <path d="M10 16l4-4-4-4" />
+      <path d="M14 12H4" />
+    </>
+  ),
+  logout: (
+    <>
+      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+      <path d="M15 16l4-4-4-4" />
+      <path d="M19 12H9" />
+    </>
+  ),
+  men: (
+    <>
+      <circle cx="12" cy="8.5" r="3.25" />
+      <path d="M6.5 20a5.5 5.5 0 0 1 11 0" />
+      <path d="M9.5 14.8 12 17l2.5-2.2" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
-  plus: <path d="M12 5v14m-7-7h14" />,
+  minus: <path d="M6 12h12" />,
+  plus: <path d="M12 6v12m-6-6h12" />,
   search: (
     <>
-      <circle cx="10.8" cy="10.8" r="6.8" />
-      <path d="m16 16 4 4" />
+      <circle cx="10.8" cy="10.8" r="6.5" />
+      <path d="m15.8 15.8 4.2 4.2" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3.5 5 6.5v5.3c0 4.6 3 8.1 7 9.7 4-1.6 7-5.1 7-9.7V6.5l-7-3Z" />
+      <path d="m9.5 12 1.8 1.8 3.7-3.8" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="m12 3 1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7L12 3Z" />
+      <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
     </>
   ),
   user: (
     <>
-      <circle cx="12" cy="8" r="3.5" />
-      <path d="M5 21a7 7 0 0 1 14 0" />
+      <circle cx="12" cy="8.2" r="3.4" />
+      <path d="M5.5 20a6.5 6.5 0 0 1 13 0" />
+    </>
+  ),
+  women: (
+    <>
+      <circle cx="12" cy="8.2" r="3" />
+      <path d="M8.5 7.5c-.6 2.5-.8 4.5-1.5 5.8" />
+      <path d="M15.5 7.5c.6 2.5.8 4.5 1.5 5.8" />
+      <path d="M6.5 20a5.5 5.5 0 0 1 11 0" />
     </>
   ),
 }
 
-export default function Icon({ className = '', name, size = 18 }) {
+export default function Icon({
+  className = '',
+  filled = false,
+  name,
+  size = 20,
+  strokeWidth = 1.65,
+}) {
   return (
     <svg
       aria-hidden="true"
       className={className}
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       height={size}
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="1.5"
+      strokeWidth={strokeWidth}
       viewBox="0 0 24 24"
       width={size}
     >

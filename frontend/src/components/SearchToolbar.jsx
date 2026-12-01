@@ -1,80 +1,119 @@
-import { useState } from 'react'
 import Icon from './Icon'
-
-const genders = [
-  { label: 'Semua', value: '' },
-  { label: 'Wanita', value: 'female' },
-  { label: 'Pria', value: 'male' },
-  { label: 'Unisex', value: 'unisex' },
-]
+import { DEFAULT_CATEGORIES } from '../data/fallbackCatalog'
 
 export default function SearchToolbar({
+  apiCategories = [],
+  categoryId,
   gender,
+  onClear,
   onGenderChange,
+  onCategoryChange,
   onSearchChange,
   searchValue,
 }) {
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const hasFilters = Boolean(searchValue.trim() || gender || categoryId)
 
   return (
-    <div className="relative my-6 flex items-center gap-3 sm:my-8 sm:gap-4">
-      <label className="flex h-12 flex-1 items-center gap-3 rounded-full border border-[#eee4da] bg-[#fffdf9] px-4 text-[#655a50] shadow-sm focus-within:border-[#c8916d]">
-        <Icon name="search" size={18} />
-        <span className="sr-only">Cari parfum</span>
-        <input
-          className="w-full min-w-0 bg-transparent text-sm text-[#332820] outline-none placeholder:text-[#8b8178]"
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Cari parfum atau brand"
-          type="search"
-          value={searchValue}
-        />
-        {searchValue && (
-          <button
-            aria-label="Hapus pencarian"
-            className="flex cursor-pointer border-0 bg-transparent text-[#5e554a] hover:text-[#1f1b16]"
-            onClick={() => onSearchChange('')}
-            type="button"
-          >
-            <Icon name="close" size={16} />
-          </button>
-        )}
-      </label>
-      <button
-        aria-expanded={isFilterOpen}
-        aria-label="Filter parfum"
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-colors ${
-          isFilterOpen
-            ? 'border-[#8b4926] bg-[#8b4926] text-white'
-            : 'border-[#eee4da] bg-[#fffdf9] text-[#655a50] hover:bg-[#f4e3d7]'
-        }`}
-        onClick={() => setIsFilterOpen((isOpen) => !isOpen)}
-        type="button"
-      >
-        <Icon name="filter" size={19} />
-      </button>
-      {isFilterOpen && (
-        <div
-          aria-label="Filter target pengguna"
-          className="absolute right-0 top-14 z-20 flex w-48 flex-col gap-1 rounded-xl border border-[#eee4da] bg-[#fffdf9] p-2 shadow-[0_8px_24px_rgba(31,27,22,0.08)]"
-          role="group"
-        >
-          {genders.map((option) => (
+    <section aria-label="Cari dan filter parfum" className="space-y-3">
+      <div className="flex items-center gap-2.5">
+        <label className="flex h-11 flex-1 items-center gap-2.5 rounded-full border border-[#e9e1f2] bg-white px-4 text-[#6e677a] shadow-[0_2px_10px_rgba(24,19,34,0.03)] focus-within:border-[#633e9e]">
+          <Icon name="search" size={17} />
+          <span className="sr-only">Cari parfum</span>
+          <input
+            className="w-full min-w-0 bg-transparent text-sm text-[#181322] outline-none placeholder:text-[#968fa3]"
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder="Cari Velvet Noir, Ocean Mist, atau aroma..."
+            type="search"
+            value={searchValue}
+          />
+          {searchValue && (
             <button
-              aria-pressed={gender === option.value}
-              className={`rounded-md px-3 py-2 text-left text-sm ${
-                gender === option.value
-                  ? 'bg-[#f4e3d7] text-[#713a20]'
-                  : 'text-[#5e554a] hover:bg-[#f4e3d7]'
-              }`}
-              key={option.label}
-              onClick={() => onGenderChange(option.value)}
+              aria-label="Hapus pencarian"
+              className="text-[#7c7488] hover:text-[#181322]"
+              onClick={() => onSearchChange('')}
               type="button"
             >
-              {option.label}
+              <Icon name="close" size={15} />
             </button>
-          ))}
-        </div>
-      )}
-    </div>
+          )}
+        </label>
+
+        {hasFilters && (
+          <button
+            className="h-11 shrink-0 rounded-full border border-[#e9e1f2] bg-[#f4effa] px-4 text-xs font-bold tracking-wide text-[#633e9e] uppercase transition-colors hover:bg-[#eadff6]"
+            onClick={onClear}
+            type="button"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+        <button
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+            !gender && !categoryId
+              ? 'bg-[#181322] text-white'
+              : 'bg-[#f4effa] text-[#5e566b] hover:bg-[#eae0f6]'
+          }`}
+          onClick={() => {
+            onGenderChange('')
+            onCategoryChange('')
+          }}
+          type="button"
+        >
+          Semua Aroma
+        </button>
+
+        {DEFAULT_CATEGORIES.map((cat) => {
+          const active = gender === cat.target_gender && !categoryId
+          return (
+            <button
+              key={cat.id}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                active
+                  ? 'bg-[#633e9e] text-white'
+                  : 'bg-[#f4effa] text-[#5e566b] hover:bg-[#eae0f6]'
+              }`}
+              onClick={() => {
+                onCategoryChange('')
+                onGenderChange(active ? '' : cat.target_gender)
+              }}
+              type="button"
+            >
+              {cat.name}
+            </button>
+          )
+        })}
+
+        {apiCategories
+          .filter(
+            (cat) =>
+              !DEFAULT_CATEGORIES.some(
+                (def) => String(def.id) === String(cat.id),
+              ),
+          )
+          .map((cat) => {
+            const active = String(categoryId) === String(cat.id)
+            return (
+              <button
+                key={cat.id}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? 'bg-[#633e9e] text-white'
+                    : 'bg-[#f4effa] text-[#5e566b] hover:bg-[#eae0f6]'
+                }`}
+                onClick={() => {
+                  onGenderChange('')
+                  onCategoryChange(active ? '' : String(cat.id))
+                }}
+                type="button"
+              >
+                {cat.name}
+              </button>
+            )
+          })}
+      </div>
+    </section>
   )
 }

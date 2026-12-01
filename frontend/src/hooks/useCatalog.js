@@ -1,23 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getCategories, getProducts } from '../services/catalogApi'
+import {
+  DEFAULT_CATEGORIES,
+  FALLBACK_PRODUCTS,
+  enrichProduct,
+} from '../data/fallbackCatalog'
+
+function filterFallbackProducts(items, { search, categoryId, gender }) {
+  const q = search.trim().toLowerCase()
+
+  return items.filter((item) => {
+    if (gender && item.target_gender !== gender) return false
+    if (categoryId && String(item.category_id) !== String(categoryId)) {
+      return false
+    }
+    if (q) {
+      const hay = `${item.name} ${item.brand} ${item.fragrance_type} ${item.description}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
+}
 
 export default function useCatalog() {
-  const [categories, setCategories] = useState([])
-  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
+  const [rawProducts, setRawProducts] = useState(FALLBACK_PRODUCTS)
+  const [isUsingFallback, setIsUsingFallback] = useState(true)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [gender, setGender] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-  const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [categoryError, setCategoryError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [isCategoriesLoading, setIsCategoriesLoading] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setSearch(searchInput.trim())
-    }, 300)
+    }, 250)
 
     return () => window.clearTimeout(timeoutId)
   }, [searchInput])
@@ -27,16 +47,15 @@ export default function useCatalog() {
 
     Promise.resolve().then(async () => {
       if (controller.signal.aborted) return
-
       setIsCategoriesLoading(true)
-      setCategoryError('')
 
       try {
-        setCategories(await getCategories(controller.signal))
-      } catch (requestError) {
-        if (requestError.name !== 'AbortError') {
-          setCategoryError(requestError.message)
+        const apiCategories = await getCategories(controller.signal)
+        if (!controller.signal.aborted && apiCategories.length > 0) {
+          setCategories(apiCategories)
         }
+      } catch {
+        // Keep curated DEFAULT_CATEGORIES when backend is offline
       } finally {
         if (!controller.signal.aborted) {
           setIsCategoriesLoading(false)
@@ -52,20 +71,24 @@ export default function useCatalog() {
     const filters = {
       search,
       category_id: categoryId,
-      target_gender: gender,
+      target_gender: gender === 'gift' ? '' : gender,
     }
 
     Promise.resolve().then(async () => {
       if (controller.signal.aborted) return
-
       setIsLoading(true)
-      setError('')
 
       try {
-        setProducts(await getProducts(filters, controller.signal))
-      } catch (requestError) {
-        if (requestError.name !== 'AbortError') {
-          setError(requestError.message)
+        const apiProducts = await getProducts(filters, controller.signal)
+        if (!controller.signal.aborted) {
+          if (apiProducts.length > 0 || search || categoryId || gender) {
+            setRawProducts(apiProducts.map(enrichProduct))
+            setIsUsingFallback(false)
+          }
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setIsUsingFallback(true)
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -77,9 +100,17 @@ export default function useCatalog() {
     return () => controller.abort()
   }, [categoryId, gender, reloadKey, search])
 
+  const products = useMemo(() => {
+    if (!isUsingFallback) return rawProducts
+    return filterFallbackProducts(FALLBACK_PRODUCTS, {
+      search,
+      categoryId,
+      gender,
+    })
+  }, [categoryId, gender, isUsingFallback, rawProducts, search])
+
   return {
     categories,
-    categoryError,
     categoryId,
     clearFilters() {
       setSearchInput('')
@@ -87,10 +118,10 @@ export default function useCatalog() {
       setCategoryId('')
       setGender('')
     },
-    error,
     gender,
     isCategoriesLoading,
     isLoading,
+    isUsingFallback,
     products,
     reload() {
       setReloadKey((key) => key + 1)

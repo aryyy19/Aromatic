@@ -19,7 +19,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8',
-            'gender_preference' => 'required|in:male,female,all',
+            'gender_preference' => 'nullable|in:male,female,all',
         ]);
 
         // Membuat akun baru dengan role user
@@ -28,7 +28,7 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => $validated['password'],
             'role' => 'user',
-            'gender_preference' => $validated['gender_preference'],
+            'gender_preference' => $validated['gender_preference'] ?? 'all',
         ]);
 
         // Membuat token autentikasi

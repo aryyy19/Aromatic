@@ -1,93 +1,83 @@
 import Icon from './Icon'
 
-function CategoryItem({ active, label, onClick }) {
-  return (
-    <button
-      aria-pressed={active}
-      className="flex w-16 shrink-0 flex-col items-center gap-2 text-xs text-[#342a22]"
-      onClick={onClick}
-      type="button"
-    >
-      <span
-        aria-hidden="true"
-        className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors ${
-          active
-            ? 'bg-[#e9c5a9] text-[#713a20]'
-            : 'bg-[#f2dfd1] text-[#754a34] hover:bg-[#ecd3c0]'
-        }`}
-      >
-        <Icon name="bottle" size={20} />
-      </span>
-      {label}
-    </button>
-  )
+function resolveCategoryIcon(category) {
+  const key = (category.icon || category.slug || category.name || '').toLowerCase()
+  if (key.includes('women') || key.includes('wanita') || key.includes('female')) {
+    return 'women'
+  }
+  if (key.includes('men') || key.includes('pria') || key.includes('male')) {
+    return 'men'
+  }
+  if (key.includes('gift')) {
+    return 'gift'
+  }
+  return 'bottle'
 }
 
 export default function CategoryRail({
   categories,
-  categoryError,
   categoryId,
   gender,
-  isLoading,
-  onCategoryChange,
-  onGenderChange,
+  onClear,
+  onSelectCategory,
+  onViewAll,
 }) {
   return (
-    <section
-      aria-labelledby="categories-title"
-      className="my-8 scroll-mt-8 sm:my-12"
-      id="categories"
-    >
+    <section aria-labelledby="categories-heading" className="mt-7 sm:mt-10" id="categories">
       <div className="flex items-center justify-between">
-        <div>
-          <h2
-            className="font-sans text-base font-semibold text-[#2c241e] sm:text-lg"
-            id="categories-title"
-          >
-            Jelajahi kategori
-          </h2>
-        </div>
+        <h2
+          className="text-sm font-extrabold tracking-wider text-[#181322] uppercase sm:text-base"
+          id="categories-heading"
+        >
+          KATEGORI
+        </h2>
+        <button
+          className="text-xs font-bold tracking-wide text-[#633e9e] uppercase transition-colors hover:text-[#4e2d83] sm:text-xs"
+          onClick={() => {
+            onClear()
+            if (onViewAll) onViewAll()
+          }}
+          type="button"
+        >
+          LIHAT SEMUA
+        </button>
       </div>
 
-      <div className="mt-4 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none]">
-        {[
-          { label: 'Wanita', value: 'female' },
-          { label: 'Pria', value: 'male' },
-          { label: 'Unisex', value: 'unisex' },
-        ].map((category) => (
-          <CategoryItem
-            active={gender === category.value}
-            key={category.value}
-            label={category.label}
-            onClick={() =>
-              onGenderChange(gender === category.value ? '' : category.value)
-            }
-          />
-        ))}
-        {isLoading && (
-          <span className="flex h-[72px] items-center px-4 text-sm text-[#7b7266]">
-            Memuat kategori…
-          </span>
-        )}
-        {!isLoading &&
-          categories.map((category) => (
-            <CategoryItem
-              active={categoryId === String(category.id)}
+      <div className="no-scrollbar mt-4 grid grid-cols-4 gap-3 sm:flex sm:flex-wrap sm:gap-6">
+        {categories.map((category) => {
+          const isGenderTab = Boolean(category.target_gender)
+          const isActive = isGenderTab
+            ? gender === category.target_gender && !categoryId
+            : String(categoryId) === String(category.id)
+
+          return (
+            <button
               key={category.id}
-              label={category.name}
-              onClick={() =>
-                onCategoryChange(
-                  categoryId === String(category.id) ? '' : String(category.id),
-                )
-              }
-            />
-          ))}
+              aria-pressed={isActive}
+              className="group flex flex-col items-center gap-2 text-center"
+              onClick={() => onSelectCategory(category)}
+              type="button"
+            >
+              <span
+                className={`flex h-14 w-14 items-center justify-center rounded-full border transition-all sm:h-16 sm:w-16 ${
+                  isActive
+                    ? 'border-[#633e9e] bg-[#633e9e] text-white shadow-[0_6px_16px_rgba(99,62,158,0.28)]'
+                    : 'border-[#efe7f7] bg-[#f4effa] text-[#181322] group-hover:border-[#d6c4ee] group-hover:bg-[#ece2f8]'
+                }`}
+              >
+                <Icon name={resolveCategoryIcon(category)} size={23} strokeWidth={1.6} />
+              </span>
+              <span
+                className={`text-[10px] font-bold tracking-wider uppercase sm:text-xs ${
+                  isActive ? 'text-[#633e9e]' : 'text-[#2e263b]'
+                }`}
+              >
+                {category.name}
+              </span>
+            </button>
+          )
+        })}
       </div>
-      {categoryError && (
-        <p className="mt-3 text-sm text-[#8b3428]" role="status">
-          Kategori belum dapat dimuat: {categoryError}
-        </p>
-      )}
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import AdminLayout from './AdminLayout'
 import AdminLogin from './AdminLogin'
 import { adminRequest } from './adminApi'
+import { clearAuthSession, persistAuthSession } from '../hooks/useAuth'
 import AdminOverview from './pages/AdminOverview'
 import CategoryManagement from './pages/CategoryManagement'
 import OrderManagement from './pages/OrderManagement'
@@ -9,7 +10,7 @@ import ProductManagement from './pages/ProductManagement'
 
 const TOKEN_KEY = 'farfume-admin-token'
 
-export default function AdminApp() {
+export default function AdminApp({ onAuthSync }) {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY))
   const initialToken = useRef(token)
   const [user, setUser] = useState(null)
@@ -29,22 +30,25 @@ export default function AdminApp() {
           throw new Error('Akun ini tidak memiliki akses admin.')
         }
 
+        persistAuthSession(token, currentUser)
         setUser(currentUser)
         setAuthState('authenticated')
+        onAuthSync?.()
       })
       .catch((error) => {
         if (!isMounted) return
-        sessionStorage.removeItem(TOKEN_KEY)
+        clearAuthSession()
         setToken(null)
         setUser(null)
         setAuthError(error.message)
         setAuthState('anonymous')
+        onAuthSync?.()
       })
 
     return () => {
       isMounted = false
     }
-  }, [token])
+  }, [onAuthSync, token])
 
   async function handleLogin(email, password) {
     const result = await adminRequest('/login', {
@@ -56,11 +60,12 @@ export default function AdminApp() {
       throw new Error('Akun ini tidak memiliki akses admin.')
     }
 
-    sessionStorage.setItem(TOKEN_KEY, result.token)
+    persistAuthSession(result.token, result.user)
     setToken(result.token)
     setUser(result.user)
     setAuthError('')
     setAuthState('authenticated')
+    onAuthSync?.()
   }
 
   async function handleLogout() {
@@ -69,10 +74,11 @@ export default function AdminApp() {
     } catch (error) {
       setAuthError(`Sesi lokal diakhiri, tetapi logout API gagal: ${error.message}`)
     } finally {
-      sessionStorage.removeItem(TOKEN_KEY)
+      clearAuthSession()
       setToken(null)
       setUser(null)
       setAuthState('anonymous')
+      onAuthSync?.()
     }
   }
 
