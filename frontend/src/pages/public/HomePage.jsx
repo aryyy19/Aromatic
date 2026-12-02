@@ -25,7 +25,7 @@ function ProductSkeletonGrid() {
   )
 }
 
-function EmptyCatalogState({ message, onReset, title }) {
+function EmptyCatalogState({ actionLabel, message, onReset, title }) {
   return (
     <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-[#dfd3ef] bg-[#fcfbfe] px-6 py-10 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
@@ -41,7 +41,7 @@ function EmptyCatalogState({ message, onReset, title }) {
           onClick={onReset}
           type="button"
         >
-          Tampilkan Semua Aroma
+          {actionLabel || 'Tampilkan Semua Aroma'}
         </button>
       )}
     </div>
@@ -61,6 +61,7 @@ export default function HomePage({
     categories,
     categoryId,
     clearFilters,
+    error,
     gender,
     isLoading,
     products,
@@ -158,9 +159,13 @@ export default function HomePage({
           <ProductSkeletonGrid />
         ) : products.length === 0 ? (
           <EmptyCatalogState
-            message="Tidak ada parfum yang sesuai dengan pencarian atau filter kategori Anda."
-            onReset={clearFilters}
-            title="Aroma tidak ditemukan"
+            actionLabel={error ? 'Coba lagi' : undefined}
+            message={
+              error ||
+              'Tidak ada parfum yang sesuai dengan pencarian atau filter kategori Anda.'
+            }
+            onReset={error ? catalog.reload : clearFilters}
+            title={error ? 'Katalog tidak dapat dimuat' : 'Aroma tidak ditemukan'}
           />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
@@ -242,9 +247,10 @@ export default function HomePage({
             <ProductSkeletonGrid />
           ) : visibleHomeProducts.length === 0 ? (
             <EmptyCatalogState
-              message="Saat ini belum ada parfum di kategori ini."
-              onReset={clearFilters}
-              title="Parfum belum tersedia"
+              actionLabel={error ? 'Coba lagi' : undefined}
+              message={error || 'Saat ini belum ada parfum di kategori ini.'}
+              onReset={error ? catalog.reload : clearFilters}
+              title={error ? 'Katalog tidak dapat dimuat' : 'Parfum belum tersedia'}
             />
           ) : !showAllHome && !hasActiveFilters ? (
             /* Horizontal 3-card-peek row on mobile matching the reference image, responsive grid on sm+ */

@@ -84,3 +84,48 @@ export function logoutAccount(token) {
 export function getUserOrders(token, signal) {
   return authRequest('/orders', { signal, token })
 }
+
+export function getUserCart(token, signal) {
+  return authRequest('/cart', { signal, token })
+}
+
+export function addUserCartItem(token, productId, quantity) {
+  return authRequest('/cart', {
+    body: { product_id: productId, quantity },
+    method: 'POST',
+    token,
+  })
+}
+
+export function updateUserCartItem(token, cartItemId, quantity) {
+  return authRequest(`/cart/${cartItemId}`, {
+    body: { quantity },
+    method: 'PUT',
+    token,
+  })
+}
+
+export function removeUserCartItem(token, cartItemId) {
+  return authRequest(`/cart/${cartItemId}`, {
+    method: 'DELETE',
+    token,
+  })
+}
+
+export function clearUserCart(token) {
+  return authRequest('/cart', {
+    method: 'DELETE',
+    token,
+  })
+}
+
+export function checkoutUserCart(token, shippingAddress) {
+  return authRequest('/checkout', {
+    body: {
+      payment_method: 'QRIS',
+      shipping_address: shippingAddress,
+    },
+    method: 'POST',
+    token,
+  })
+}

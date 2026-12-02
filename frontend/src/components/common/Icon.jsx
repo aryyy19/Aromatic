@@ -91,6 +91,12 @@ const iconPaths = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   minus: <path d="M6 12h12" />,
   plus: <path d="M12 6v12m-6-6h12" />,
+  qrCode: (
+    <>
+      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
+      <path d="M14 14h2v2h-2zM18 14h2v6h-2zM14 18h2v2h-2z" />
+    </>
+  ),
   search: (
     <>
       <circle cx="10.8" cy="10.8" r="6.5" />

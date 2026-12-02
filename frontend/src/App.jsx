@@ -98,7 +98,7 @@ function App() {
 
 function Storefront({ auth, onNavigate }) {
   return (
-    <StoreProvider>
+    <StoreProvider key={auth.token || 'guest'} token={auth.token}>
       <CatalogProvider>
         <StorefrontContent auth={auth} onNavigate={onNavigate} />
       </CatalogProvider>
@@ -112,7 +112,10 @@ function StorefrontContent({ auth, onNavigate }) {
     addItem,
     cart,
     cartCount,
-    clearCart,
+    cartError,
+    checkout,
+    clearCartError,
+    isCartLoading,
     removeItem,
     toggleWishlist,
     updateItemQuantity,
@@ -124,9 +127,9 @@ function StorefrontContent({ auth, onNavigate }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState(null)
 
-  function addToCart(product, quantityToAdd = 1) {
+  async function addToCart(product, quantityToAdd = 1) {
     if (product.stock < 1) return
-    addItem(product, quantityToAdd)
+    await addItem(product, quantityToAdd)
     setSelectedProduct(null)
     setIsCartOpen(true)
   }
@@ -185,8 +188,16 @@ function StorefrontContent({ auth, onNavigate }) {
       {isCartOpen && (
         <CartDrawer
           cart={cart}
-          onClearCart={clearCart}
+          cartError={cartError}
+          isAuthenticated={auth.isAuthenticated}
+          isCartLoading={isCartLoading}
+          onCheckout={checkout}
           onClose={() => setIsCartOpen(false)}
+          onClearError={clearCartError}
+          onLogin={() => {
+            setIsCartOpen(false)
+            onNavigate('/login')
+          }}
           onRemove={removeItem}
           onUpdateQuantity={updateItemQuantity}
         />

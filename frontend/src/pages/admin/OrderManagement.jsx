@@ -176,6 +176,12 @@ export default function OrderManagement({ token }) {
     return () => controller.abort()
   }, [page, reloadKey, token])
 
+  function reloadOrders() {
+    setError('')
+    setIsLoading(true)
+    setReloadKey((key) => key + 1)
+  }
+
   async function handleStatusChange(order, status) {
     setBusyOrderId(order.id)
     setError('')
@@ -196,6 +202,16 @@ export default function OrderManagement({ token }) {
   return (
     <>
       <PageHeading
+        action={
+          <button
+            className={secondaryButtonClass}
+            disabled={isLoading}
+            onClick={reloadOrders}
+            type="button"
+          >
+            {isLoading ? 'Memuat…' : 'Muat ulang'}
+          </button>
+        }
         description="Periksa detail pesanan dan perbarui status sesuai proses pemenuhan."
         title="Pesanan"
       />
