@@ -54,12 +54,23 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
-    // Menampilkan detail produk
-    public function show($id)
+    // Menampilkan detail produk berdasarkan slug atau ID
+    public function show($identifier)
     {
-        $product = Product::with('category')
-            ->where('is_active', true)
-            ->findOrFail($id);
+        $query = Product::with('category')
+            ->where('is_active', true);
+
+        // Mencari produk berdasarkan slug
+        $query->where(function ($q) use ($identifier) {
+            $q->where('slug', $identifier);
+
+            // Tetap mendukung ID untuk kompatibilitas
+            if (is_numeric($identifier)) {
+                $q->orWhere('id', $identifier);
+            }
+        });
+
+        $product = $query->firstOrFail();
 
         return new ProductResource($product);
     }
@@ -91,9 +102,11 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
+    
     // Menambahkan produk
     public function store(Request $request)
     {
+        // Validasi data produk
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:150',
@@ -117,6 +130,7 @@ class ProductController extends Controller
         // Default produk aktif jika tidak dikirim
         $validated['is_active'] = $validated['is_active'] ?? true;
 
+        // Slug dibuat otomatis oleh Model Product
         $product = Product::create($validated);
 
         $product->load('category');
@@ -132,6 +146,7 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
+        // Validasi data produk
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:150',
@@ -157,6 +172,7 @@ class ProductController extends Controller
                 ->store('products', 'public');
         }
 
+        // Memperbarui produk tanpa mengubah slug
         $product->update($validated);
 
         $product->load('category');
@@ -166,6 +182,7 @@ class ProductController extends Controller
             'data' => new ProductResource($product),
         ]);
     }
+
 
     // Menghapus produk
     public function destroy($id)

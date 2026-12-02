@@ -3,14 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
     protected $fillable = [
         'category_id',
         'name',
+        'slug',
         'brand',
         'target_gender',
         'fragrance_type',
@@ -22,28 +22,38 @@ class Product extends Model
         'volume_ml',
     ];
 
-    protected function casts(): array
+    // Membuat slug otomatis ketika produk pertama kali dibuat
+    protected static function booted(): void
     {
-        return [
-            'price' => 'decimal:2',
-            'is_active' => 'boolean',
-        ];
+        static::creating(function ($product) {
+            $baseSlug = Str::slug($product->name);
+            $slug = $baseSlug ?: 'product';
+            $number = 2;
+
+            // Memastikan slug belum digunakan
+            while (static::where('slug', $slug)->exists()) {
+                $slug = ($baseSlug ?: 'product') . '-' . $number;
+                $number++;
+            }
+
+            $product->slug = $slug;
+        });
     }
 
-    // Relasi: Product dimiliki satu Category
-    public function category(): BelongsTo
+    // Relasi produk dengan kategori
+    public function category()
     {
         return $this->belongsTo(Category::class);
     }
 
-    // Relasi: Product dapat masuk ke banyak Cart
-    public function carts(): HasMany
+    // Relasi produk dengan keranjang
+    public function carts()
     {
         return $this->hasMany(Cart::class);
     }
 
-    // Relasi: Product memiliki banyak OrderItem
-    public function orderItems(): HasMany
+    // Relasi produk dengan item pesanan
+    public function orderItems()
     {
         return $this->hasMany(OrderItem::class);
     }

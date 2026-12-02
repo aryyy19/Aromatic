@@ -17,41 +17,55 @@ class CategoryController extends Controller
         return CategoryResource::collection($categories);
     }
 
-    // Menampilkan detail kategori
-    public function show($id)
+    // Menampilkan detail kategori berdasarkan slug atau ID
+    public function show($identifier)
     {
-        $category = Category::findOrFail($id);
+        $category = Category::where(function ($query) use ($identifier) {
+            $query->where('slug', $identifier);
+
+            // Tetap mendukung ID untuk kompatibilitas
+            if (is_numeric($identifier)) {
+                $query->orWhere('id', $identifier);
+            }
+        })->firstOrFail();
 
         return new CategoryResource($category);
     }
 
-    // Menambahkan kategori
+    // Menambahkan kategori baru
     public function store(Request $request)
     {
+        // Validasi data kategori
         $validated = $request->validate([
             'name' => 'required|string|max:100|unique:categories,name',
         ]);
 
+        // Membuat kategori, slug otomatis dibuat oleh Model
         $category = Category::create($validated);
 
         return response()->json([
+            'success' => true,
             'message' => 'Kategori berhasil ditambahkan.',
             'data' => new CategoryResource($category),
         ], 201);
     }
 
-    // Mengubah kategori
+    // Memperbarui kategori
     public function update(Request $request, $id)
     {
+        // Mencari kategori berdasarkan ID
         $category = Category::findOrFail($id);
 
+        // Validasi nama kategori
         $validated = $request->validate([
             'name' => 'required|string|max:100|unique:categories,name,' . $id,
         ]);
 
+        // Mengubah nama tanpa mengubah slug
         $category->update($validated);
 
         return response()->json([
+            'success' => true,
             'message' => 'Kategori berhasil diperbarui.',
             'data' => new CategoryResource($category),
         ]);

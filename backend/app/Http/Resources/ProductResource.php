@@ -14,6 +14,7 @@ class ProductResource extends JsonResource
             'category_id' => $this->category_id,
             'category' => new CategoryResource($this->whenLoaded('category')),
             'name' => $this->name,
+            'slug' => $this->slug,
             'brand' => $this->brand,
             'target_gender' => $this->target_gender,
             'fragrance_type' => $this->fragrance_type,
