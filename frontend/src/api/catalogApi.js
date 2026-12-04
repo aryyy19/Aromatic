@@ -2,7 +2,7 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
 ).replace(/\/$/, '')
 
-async function request(path, { signal } = {}) {
+async function requestPayload(path, { signal } = {}) {
   let response
 
   try {
@@ -27,6 +27,12 @@ async function request(path, { signal } = {}) {
     )
   }
 
+  return payload
+}
+
+async function request(path, options) {
+  const payload = await requestPayload(path, options)
+
   if (!Array.isArray(payload.data)) {
     throw new Error('Invalid API response format: expected array in data.')
   }
@@ -46,4 +52,17 @@ export function getProducts(filters = {}, signal) {
   })
 
   return request(`/products?${query.toString()}`, { signal })
+}
+
+export async function getProductByIdentifier(identifier, signal) {
+  const payload = await requestPayload(
+    `/products/${encodeURIComponent(identifier)}`,
+    { signal },
+  )
+
+  if (!payload?.data || Array.isArray(payload.data)) {
+    throw new Error('Invalid API response format: expected product object in data.')
+  }
+
+  return payload.data
 }

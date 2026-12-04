@@ -5,6 +5,7 @@ export default function StoreLayout({
   activeTab,
   cartCount,
   children,
+  hideBottomNav = false,
   onCartOpen,
   onLoginClick,
   onProfileOpen,
@@ -14,7 +15,11 @@ export default function StoreLayout({
   wishlistCount,
 }) {
   return (
-    <div className="min-h-screen bg-[#faf8fd] pb-24 text-[#181322] md:pb-8">
+    <div
+      className={`min-h-screen bg-[#faf8fd] text-[#181322] md:pb-8 ${
+        hideBottomNav ? 'pb-6' : 'pb-24'
+      }`}
+    >
       <StoreHeader
         activeTab={activeTab}
         cartCount={cartCount}
@@ -41,13 +46,15 @@ export default function StoreLayout({
         </footer>
       </main>
 
-      <BottomNavigation
-        activeTab={activeTab}
-        cartCount={cartCount}
-        onCartOpen={onCartOpen}
-        onTabChange={onTabChange}
-        wishlistCount={wishlistCount}
-      />
+      {!hideBottomNav && (
+        <BottomNavigation
+          activeTab={activeTab}
+          cartCount={cartCount}
+          onCartOpen={onCartOpen}
+          onTabChange={onTabChange}
+          wishlistCount={wishlistCount}
+        />
+      )}
     </div>
   )
 }

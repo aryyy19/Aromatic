@@ -2,9 +2,9 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import StoreLayout from './layouts/PublicLayout'
 import HomePage from './pages/public/HomePage'
 import LoginPage from './pages/public/LoginPage'
+import ProductDetailPage from './pages/public/ProductDetailPage'
+import ProfilePage from './pages/public/ProfilePage'
 import CartDrawer from './components/common/CartDrawer'
-import ProductDetailModal from './components/catalog/ProductDetailModal'
-import ProfileSidebar from './components/common/ProfileSidebar'
 import { AuthContext } from './context/authState'
 import { CatalogContext } from './context/catalogState'
 import { CatalogProvider } from './context/CatalogContext'
@@ -93,20 +93,24 @@ function App() {
     )
   }
 
-  return <Storefront auth={auth} onNavigate={navigate} />
+  return <Storefront auth={auth} onNavigate={navigate} pathname={pathname} />
 }
 
-function Storefront({ auth, onNavigate }) {
+function Storefront({ auth, onNavigate, pathname }) {
   return (
     <StoreProvider key={auth.token || 'guest'} token={auth.token}>
       <CatalogProvider>
-        <StorefrontContent auth={auth} onNavigate={onNavigate} />
+        <StorefrontContent
+          auth={auth}
+          onNavigate={onNavigate}
+          pathname={pathname}
+        />
       </CatalogProvider>
     </StoreProvider>
   )
 }
 
-function StorefrontContent({ auth, onNavigate }) {
+function StorefrontContent({ auth, onNavigate, pathname }) {
   const catalog = useContext(CatalogContext)
   const {
     addItem,
@@ -124,64 +128,119 @@ function StorefrontContent({ auth, onNavigate }) {
   const [activeTab, setActiveTab] = useState('home')
   const [showAllHome, setShowAllHome] = useState(false)
   const [isCartOpen, setIsCartOpen] = useState(false)
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [selectedProduct, setSelectedProduct] = useState(null)
+  const [cartInitialStep, setCartInitialStep] = useState('cart')
+
+  const productMatch = pathname.match(/^\/product\/([^/]+)$/)
+  const productIdentifier = productMatch ? decodeURIComponent(productMatch[1]) : null
+  const isProductDetailRoute = Boolean(productIdentifier)
+  const isProfileRoute = pathname === '/profile'
+
+  function openProductPage(product) {
+    if (!product) return
+    const identifier = product.slug || product.id
+    onNavigate(`/product/${encodeURIComponent(identifier)}`)
+  }
 
   async function addToCart(product, quantityToAdd = 1) {
     if (product.stock < 1) return
-    await addItem(product, quantityToAdd)
-    setSelectedProduct(null)
-    setIsCartOpen(true)
+    const ok = await addItem(product, quantityToAdd)
+    if (ok !== false) {
+      setCartInitialStep('cart')
+      setIsCartOpen(true)
+    }
+  }
+
+  async function buyNow(product, quantityToAdd = 1) {
+    if (product.stock < 1) return
+    const ok = await addItem(product, quantityToAdd)
+    if (ok !== false) {
+      setCartInitialStep(auth.isAuthenticated ? 'address' : 'cart')
+      setIsCartOpen(true)
+    }
   }
 
   function handleSelectCategoryFromHeader(genderKey) {
     catalog.setCategoryId('')
     catalog.setGender(genderKey === 'women' ? 'female' : genderKey)
     setActiveTab('home')
+    if (isProductDetailRoute || isProfileRoute) {
+      onNavigate('/')
+    }
+  }
+
+  function handleTabChange(tab) {
+    setActiveTab(tab)
+    if (tab === 'home') {
+      setShowAllHome(false)
+    }
+    if (isProductDetailRoute || isProfileRoute) {
+      onNavigate('/')
+    }
   }
 
   return (
     <StoreLayout
-      activeTab={activeTab}
+      activeTab={isProfileRoute ? '' : activeTab}
       cartCount={cartCount}
-      onCartOpen={() => setIsCartOpen(true)}
-      onLoginClick={() => onNavigate('/login')}
-      onProfileOpen={() => setIsProfileOpen(true)}
-      onSelectCategory={handleSelectCategoryFromHeader}
-      onTabChange={(tab) => {
-        setActiveTab(tab)
-        if (tab === 'home') {
-          setShowAllHome(false)
-        }
+      hideBottomNav={isProductDetailRoute}
+      onCartOpen={() => {
+        setCartInitialStep('cart')
+        setIsCartOpen(true)
       }}
+      onLoginClick={() => onNavigate('/login')}
+      onProfileOpen={() => onNavigate('/profile')}
+      onSelectCategory={handleSelectCategoryFromHeader}
+      onTabChange={handleTabChange}
       user={auth.user}
       wishlistCount={wishlistIds.length}
     >
-      <HomePage
-        activeTab={activeTab}
-        catalog={catalog}
-        onProductOpen={setSelectedProduct}
-        onShowAllBestSellers={() => {
-          if (activeTab !== 'home') {
-            setActiveTab('home')
-            setShowAllHome(true)
-          } else {
-            setShowAllHome((prev) => !prev)
-          }
-        }}
-        onToggleWishlist={toggleWishlist}
-        showAllHome={showAllHome}
-        wishlistIds={wishlistIds}
-      />
-
-      {selectedProduct && (
-        <ProductDetailModal
-          isWishlisted={wishlistIds.includes(selectedProduct.id)}
-          key={selectedProduct.id}
+      {isProfileRoute ? (
+        <ProfilePage
+          cartCount={cartCount}
+          isCheckingAuth={auth.isCheckingAuth}
+          onBack={() => onNavigate('/')}
+          onLogin={() => onNavigate('/login')}
+          onLogout={auth.logout}
+          onOpenAdmin={() => onNavigate('/admin')}
+          onOpenCart={() => {
+            setCartInitialStep('cart')
+            setIsCartOpen(true)
+          }}
+          onOpenWishlist={() => {
+            setActiveTab('wishlist')
+            onNavigate('/')
+          }}
+          token={auth.token}
+          user={auth.user}
+          wishlistCount={wishlistIds.length}
+        />
+      ) : isProductDetailRoute ? (
+        <ProductDetailPage
+          catalogProducts={catalog.products}
           onAddToCart={addToCart}
-          onClose={() => setSelectedProduct(null)}
+          onBack={() => onNavigate('/')}
+          onBuyNow={buyNow}
+          onProductOpen={openProductPage}
           onToggleWishlist={toggleWishlist}
-          product={selectedProduct}
+          productIdentifier={productIdentifier}
+          wishlistIds={wishlistIds}
+        />
+      ) : (
+        <HomePage
+          activeTab={activeTab}
+          catalog={catalog}
+          onProductOpen={openProductPage}
+          onShowAllBestSellers={() => {
+            if (activeTab !== 'home') {
+              setActiveTab('home')
+              setShowAllHome(true)
+            } else {
+              setShowAllHome((prev) => !prev)
+            }
+          }}
+          onToggleWishlist={toggleWishlist}
+          showAllHome={showAllHome}
+          wishlistIds={wishlistIds}
         />
       )}
 
@@ -189,8 +248,10 @@ function StorefrontContent({ auth, onNavigate }) {
         <CartDrawer
           cart={cart}
           cartError={cartError}
+          initialStep={cartInitialStep}
           isAuthenticated={auth.isAuthenticated}
           isCartLoading={isCartLoading}
+          key={cartInitialStep}
           onCheckout={checkout}
           onClose={() => setIsCartOpen(false)}
           onClearError={clearCartError}
@@ -200,20 +261,6 @@ function StorefrontContent({ auth, onNavigate }) {
           }}
           onRemove={removeItem}
           onUpdateQuantity={updateItemQuantity}
-        />
-      )}
-
-      {isProfileOpen && auth.user && (
-        <ProfileSidebar
-          cartCount={cartCount}
-          onClose={() => setIsProfileOpen(false)}
-          onLogout={auth.logout}
-          onOpenAdmin={() => onNavigate('/admin')}
-          onOpenCart={() => setIsCartOpen(true)}
-          onOpenWishlist={() => setActiveTab('wishlist')}
-          token={auth.token}
-          user={auth.user}
-          wishlistCount={wishlistIds.length}
         />
       )}
     </StoreLayout>

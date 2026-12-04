@@ -4,6 +4,7 @@ import ProductCard from '../../components/catalog/ProductCard'
 import SearchToolbar from '../../components/catalog/SearchToolbar'
 import Icon from '../../components/common/Icon'
 import { DEFAULT_CATEGORIES } from '../../context/catalogData'
+import useDocumentSeo from '../../utils/useDocumentSeo'
 
 function ProductSkeletonGrid() {
   return (
@@ -76,6 +77,26 @@ export default function HomePage({
     products[0]
 
   const hasActiveFilters = Boolean(searchInput.trim() || categoryId || gender)
+
+  const pageSeo =
+    activeTab === 'wishlist'
+      ? {
+          title: 'Favorit | Aromatic',
+          description: 'Daftar parfum favorit pilihan Anda di Aromatic.',
+        }
+      : activeTab === 'explore'
+        ? {
+            title: 'Jelajahi Aroma | Aromatic',
+            description:
+              'Cari dan saring koleksi parfum Aromatic berdasarkan kategori, gender, dan karakter aroma.',
+          }
+        : {
+            title: 'Aromatic — Temukan Aroma Khas Anda',
+            description:
+              'Temukan aroma khas Anda — koleksi parfum pilihan, kategori terkurasi, dan karakter aroma.',
+          }
+
+  useDocumentSeo(pageSeo)
 
   function handleSelectCategory(category) {
     if (category.target_gender) {
