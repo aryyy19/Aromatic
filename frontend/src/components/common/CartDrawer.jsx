@@ -19,6 +19,7 @@ function CartNotice({ children, tone = 'error' }) {
 export default function CartDrawer({
   cart,
   cartError,
+  initialStep = 'cart',
   isAuthenticated,
   isCartLoading,
   onCheckout,
@@ -28,7 +29,7 @@ export default function CartDrawer({
   onRemove,
   onUpdateQuantity,
 }) {
-  const [step, setStep] = useState('cart')
+  const [step, setStep] = useState(initialStep)
   const [shippingAddress, setShippingAddress] = useState('')
   const [order, setOrder] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)

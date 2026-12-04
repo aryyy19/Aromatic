@@ -242,7 +242,7 @@ const NOTES_BY_FRAGRANCE = [
 
 export function enrichProduct(product) {
   const fallbackImage =
-    IMAGE_BY_GENDER[product.target_gender] || '/images/velvet-noir.png'
+    IMAGE_BY_GENDER[product.target_gender] || '/images/velvet-noir.jpg'
   const primaryImage = product.image || fallbackImage
   const matchedNotes =
     NOTES_BY_FRAGRANCE.find((entry) =>
