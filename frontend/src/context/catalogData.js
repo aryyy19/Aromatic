@@ -255,7 +255,9 @@ export function enrichProduct(product) {
 
   const gallery =
     Array.isArray(product.gallery) && product.gallery.length > 0
-      ? product.gallery
+      ? [primaryImage, ...product.gallery].filter(
+          (img, index, arr) => Boolean(img) && arr.indexOf(img) === index,
+        )
       : [
           primaryImage,
           '/images/velvet-noir.jpg',

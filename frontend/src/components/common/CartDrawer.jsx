@@ -26,6 +26,7 @@ export default function CartDrawer({
   onClose,
   onClearError,
   onLogin,
+  onProceedToCheckout,
   onRemove,
   onUpdateQuantity,
 }) {
@@ -339,7 +340,13 @@ export default function CartDrawer({
               {isAuthenticated ? (
                 <button
                   className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#6b43a8] px-6 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#57348f]"
-                  onClick={() => setStep('address')}
+                  onClick={() => {
+                    if (onProceedToCheckout) {
+                      onProceedToCheckout()
+                    } else {
+                      setStep('address')
+                    }
+                  }}
                   type="button"
                 >
                   <Icon name="bag" size={17} />

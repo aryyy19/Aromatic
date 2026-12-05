@@ -4,6 +4,9 @@ import HomePage from './pages/public/HomePage'
 import LoginPage from './pages/public/LoginPage'
 import ProductDetailPage from './pages/public/ProductDetailPage'
 import ProfilePage from './pages/public/ProfilePage'
+import CheckoutPage from './pages/public/CheckoutPage'
+import ComparePage from './pages/public/ComparePage'
+import CompareBar from './components/catalog/CompareBar'
 import CartDrawer from './components/common/CartDrawer'
 import { AuthContext } from './context/authState'
 import { CatalogContext } from './context/catalogState'
@@ -11,6 +14,11 @@ import { CatalogProvider } from './context/CatalogContext'
 import { StoreContext } from './context/storeState'
 import { StoreProvider } from './context/StoreContext'
 import AdminApp from './pages/admin/AdminApp'
+import {
+  clearDirectCheckoutItem,
+  readDirectCheckoutItem,
+  saveDirectCheckoutItem,
+} from './utils/shippingStorage'
 
 function normalizePathname(pathname) {
   return pathname.replace(/\/+$/, '') || '/'
@@ -20,11 +28,13 @@ function App() {
   const [pathname, setPathname] = useState(() =>
     normalizePathname(window.location.pathname),
   )
+  const [locationSearch, setLocationSearch] = useState(() => window.location.search)
   const auth = useContext(AuthContext)
 
   useEffect(() => {
     function handlePopState() {
       setPathname(normalizePathname(window.location.pathname))
+      setLocationSearch(window.location.search)
     }
 
     window.addEventListener('popstate', handlePopState)
@@ -32,11 +42,15 @@ function App() {
   }, [])
 
   const navigate = useCallback((nextPath) => {
-    const normalized = normalizePathname(nextPath)
-    if (normalizePathname(window.location.pathname) !== normalized) {
-      window.history.pushState({}, '', normalized)
+    const [rawPath, rawSearch = ''] = nextPath.split('?')
+    const normalized = normalizePathname(rawPath)
+    const nextSearch = rawSearch ? `?${rawSearch}` : ''
+    const fullUrl = `${normalized}${nextSearch}`
+    if (`${normalizePathname(window.location.pathname)}${window.location.search}` !== fullUrl) {
+      window.history.pushState({}, '', fullUrl)
     }
     setPathname(normalized)
+    setLocationSearch(nextSearch)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
@@ -93,15 +107,23 @@ function App() {
     )
   }
 
-  return <Storefront auth={auth} onNavigate={navigate} pathname={pathname} />
+  return (
+    <Storefront
+      auth={auth}
+      locationSearch={locationSearch}
+      onNavigate={navigate}
+      pathname={pathname}
+    />
+  )
 }
 
-function Storefront({ auth, onNavigate, pathname }) {
+function Storefront({ auth, locationSearch, onNavigate, pathname }) {
   return (
     <StoreProvider key={auth.token || 'guest'} token={auth.token}>
       <CatalogProvider>
         <StorefrontContent
           auth={auth}
+          locationSearch={locationSearch}
           onNavigate={onNavigate}
           pathname={pathname}
         />
@@ -110,7 +132,7 @@ function Storefront({ auth, onNavigate, pathname }) {
   )
 }
 
-function StorefrontContent({ auth, onNavigate, pathname }) {
+function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
   const catalog = useContext(CatalogContext)
   const {
     addItem,
@@ -119,8 +141,13 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
     cartError,
     checkout,
     clearCartError,
+    clearCompare,
+    compareNotice,
+    compareProducts,
     isCartLoading,
+    removeCompare,
     removeItem,
+    toggleCompare,
     toggleWishlist,
     updateItemQuantity,
     wishlistIds,
@@ -129,11 +156,21 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
   const [showAllHome, setShowAllHome] = useState(false)
   const [isCartOpen, setIsCartOpen] = useState(false)
   const [cartInitialStep, setCartInitialStep] = useState('cart')
+  const [directCheckoutItem, setDirectCheckoutItem] = useState(() =>
+    readDirectCheckoutItem(),
+  )
 
   const productMatch = pathname.match(/^\/product\/([^/]+)$/)
   const productIdentifier = productMatch ? decodeURIComponent(productMatch[1]) : null
   const isProductDetailRoute = Boolean(productIdentifier)
-  const isProfileRoute = pathname === '/profile'
+  const isProfileRoute = pathname === '/profile' || pathname === '/dashboard'
+  const isCheckoutRoute = pathname === '/checkout'
+  const isCompareRoute = pathname === '/compare'
+  const compareIds = compareProducts.map((item) => item.id)
+  const checkoutMode =
+    new URLSearchParams(locationSearch).get('mode') === 'direct'
+      ? 'direct'
+      : 'cart'
 
   function openProductPage(product) {
     if (!product) return
@@ -150,20 +187,37 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
     }
   }
 
-  async function buyNow(product, quantityToAdd = 1) {
-    if (product.stock < 1) return
-    const ok = await addItem(product, quantityToAdd)
-    if (ok !== false) {
-      setCartInitialStep(auth.isAuthenticated ? 'address' : 'cart')
-      setIsCartOpen(true)
+  function buyNow(product, quantityToAdd = 1) {
+    if (!product || product.stock < 1) return
+    const nextDirect = {
+      product,
+      quantity: Math.max(1, Number(quantityToAdd) || 1),
     }
+    saveDirectCheckoutItem(product, nextDirect.quantity)
+    setDirectCheckoutItem(nextDirect)
+    setIsCartOpen(false)
+    onNavigate('/checkout?mode=direct')
+  }
+
+  function updateDirectQuantity(nextQty) {
+    setDirectCheckoutItem((prev) => {
+      if (!prev?.product) return prev
+      const updated = { ...prev, quantity: nextQty }
+      saveDirectCheckoutItem(prev.product, nextQty)
+      return updated
+    })
+  }
+
+  function clearDirectItem() {
+    clearDirectCheckoutItem()
+    setDirectCheckoutItem(null)
   }
 
   function handleSelectCategoryFromHeader(genderKey) {
     catalog.setCategoryId('')
     catalog.setGender(genderKey === 'women' ? 'female' : genderKey)
     setActiveTab('home')
-    if (isProductDetailRoute || isProfileRoute) {
+    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
       onNavigate('/')
     }
   }
@@ -173,20 +227,23 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
     if (tab === 'home') {
       setShowAllHome(false)
     }
-    if (isProductDetailRoute || isProfileRoute) {
+    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
       onNavigate('/')
     }
   }
 
   return (
     <StoreLayout
-      activeTab={isProfileRoute ? '' : activeTab}
+      activeTab={isProfileRoute || isCheckoutRoute || isCompareRoute ? '' : activeTab}
       cartCount={cartCount}
-      hideBottomNav={isProductDetailRoute}
+      compareCount={compareProducts.length}
+      hideBottomNav={isProductDetailRoute || isCheckoutRoute}
+      isCompareActive={isCompareRoute}
       onCartOpen={() => {
         setCartInitialStep('cart')
         setIsCartOpen(true)
       }}
+      onCompareOpen={() => onNavigate('/compare')}
       onLoginClick={() => onNavigate('/login')}
       onProfileOpen={() => onNavigate('/profile')}
       onSelectCategory={handleSelectCategoryFromHeader}
@@ -194,9 +251,52 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
       user={auth.user}
       wishlistCount={wishlistIds.length}
     >
-      {isProfileRoute ? (
+      {isCompareRoute ? (
+        <ComparePage
+          catalogProducts={catalog.products}
+          compareNotice={compareNotice}
+          compareProducts={compareProducts}
+          onAddToCart={addToCart}
+          onBack={() => onNavigate('/')}
+          onBuyNow={buyNow}
+          onClearCompare={clearCompare}
+          onProductOpen={openProductPage}
+          onRemoveCompare={removeCompare}
+          onToggleCompare={toggleCompare}
+        />
+      ) : isCheckoutRoute ? (
+        <CheckoutPage
+          cart={cart}
+          checkoutMode={checkoutMode}
+          directItem={directCheckoutItem}
+          isAuthenticated={auth.isAuthenticated}
+          key={`${checkoutMode}-${auth.user?.id || 'guest'}`}
+          onBack={() => {
+            if (checkoutMode === 'direct' && directCheckoutItem?.product) {
+              openProductPage(directCheckoutItem.product)
+            } else {
+              onNavigate('/')
+            }
+          }}
+          onCheckout={checkout}
+          onClearDirectItem={clearDirectItem}
+          onGoToDashboard={() => onNavigate('/profile')}
+          onLogin={() => {
+            const target =
+              checkoutMode === 'direct'
+                ? '/checkout?mode=direct'
+                : '/checkout'
+            onNavigate(`/login?redirect=${encodeURIComponent(target)}`)
+          }}
+          onUpdateDirectQuantity={updateDirectQuantity}
+          user={auth.user}
+        />
+      ) : isProfileRoute ? (
         <ProfilePage
+          cart={cart}
           cartCount={cartCount}
+          catalogProducts={catalog.products}
+          compareIds={compareIds}
           isCheckingAuth={auth.isCheckingAuth}
           onBack={() => onNavigate('/')}
           onLogin={() => onNavigate('/login')}
@@ -206,21 +306,22 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
             setCartInitialStep('cart')
             setIsCartOpen(true)
           }}
-          onOpenWishlist={() => {
-            setActiveTab('wishlist')
-            onNavigate('/')
-          }}
+          onProductOpen={openProductPage}
+          onToggleCompare={toggleCompare}
+          onToggleWishlist={toggleWishlist}
           token={auth.token}
           user={auth.user}
-          wishlistCount={wishlistIds.length}
+          wishlistIds={wishlistIds}
         />
       ) : isProductDetailRoute ? (
         <ProductDetailPage
           catalogProducts={catalog.products}
+          compareIds={compareIds}
           onAddToCart={addToCart}
           onBack={() => onNavigate('/')}
           onBuyNow={buyNow}
           onProductOpen={openProductPage}
+          onToggleCompare={toggleCompare}
           onToggleWishlist={toggleWishlist}
           productIdentifier={productIdentifier}
           wishlistIds={wishlistIds}
@@ -229,6 +330,7 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
         <HomePage
           activeTab={activeTab}
           catalog={catalog}
+          compareIds={compareIds}
           onProductOpen={openProductPage}
           onShowAllBestSellers={() => {
             if (activeTab !== 'home') {
@@ -238,9 +340,21 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
               setShowAllHome((prev) => !prev)
             }
           }}
+          onToggleCompare={toggleCompare}
           onToggleWishlist={toggleWishlist}
           showAllHome={showAllHome}
           wishlistIds={wishlistIds}
+        />
+      )}
+
+      {!isCompareRoute && !isCheckoutRoute && (
+        <CompareBar
+          compareNotice={compareNotice}
+          compareProducts={compareProducts}
+          hideOnMobile={isProductDetailRoute}
+          onClear={clearCompare}
+          onOpenCompare={() => onNavigate('/compare')}
+          onRemove={removeCompare}
         />
       )}
 
@@ -257,7 +371,11 @@ function StorefrontContent({ auth, onNavigate, pathname }) {
           onClearError={clearCartError}
           onLogin={() => {
             setIsCartOpen(false)
-            onNavigate('/login')
+            onNavigate('/login?redirect=%2Fcheckout')
+          }}
+          onProceedToCheckout={() => {
+            setIsCartOpen(false)
+            onNavigate('/checkout')
           }}
           onRemove={removeItem}
           onUpdateQuantity={updateItemQuantity}

@@ -52,8 +52,10 @@ function EmptyCatalogState({ actionLabel, message, onReset, title }) {
 export default function HomePage({
   activeTab,
   catalog,
+  compareIds = [],
   onProductOpen,
   onShowAllBestSellers,
+  onToggleCompare,
   onToggleWishlist,
   showAllHome,
   wishlistIds,
@@ -139,9 +141,11 @@ export default function HomePage({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {wishlistedProducts.map((product) => (
               <ProductCard
+                isCompared={compareIds.includes(product.id)}
                 isWishlisted
                 key={product.id}
                 onOpen={onProductOpen}
+                onToggleCompare={onToggleCompare}
                 onToggleWishlist={onToggleWishlist}
                 product={product}
               />
@@ -192,9 +196,11 @@ export default function HomePage({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {products.map((product) => (
               <ProductCard
+                isCompared={compareIds.includes(product.id)}
                 isWishlisted={wishlistIds.includes(product.id)}
                 key={product.id}
                 onOpen={onProductOpen}
+                onToggleCompare={onToggleCompare}
                 onToggleWishlist={onToggleWishlist}
                 product={product}
               />
@@ -282,8 +288,10 @@ export default function HomePage({
                   className="w-[138px] shrink-0 sm:w-auto sm:shrink"
                 >
                   <ProductCard
+                    isCompared={compareIds.includes(product.id)}
                     isWishlisted={wishlistIds.includes(product.id)}
                     onOpen={onProductOpen}
+                    onToggleCompare={onToggleCompare}
                     onToggleWishlist={onToggleWishlist}
                     product={product}
                   />
@@ -294,9 +302,11 @@ export default function HomePage({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
               {visibleHomeProducts.map((product) => (
                 <ProductCard
+                  isCompared={compareIds.includes(product.id)}
                   isWishlisted={wishlistIds.includes(product.id)}
                   key={product.id}
                   onOpen={onProductOpen}
+                  onToggleCompare={onToggleCompare}
                   onToggleWishlist={onToggleWishlist}
                   product={product}
                 />

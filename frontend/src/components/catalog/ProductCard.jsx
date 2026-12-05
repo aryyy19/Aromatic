@@ -4,13 +4,36 @@ import formatPrice from '../common/formatPrice'
 import { getGenderLabel } from '../../context/catalogData'
 
 export default function ProductCard({
+  isCompared = false,
   isWishlisted,
   onOpen,
+  onToggleCompare,
   onToggleWishlist,
   product,
 }) {
   return (
-    <article className="group flex min-w-0 flex-col rounded-2xl border border-[#efeaf5] bg-white p-2.5 shadow-[0_6px_18px_rgba(24,19,34,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dfd2ef] hover:shadow-[0_12px_28px_rgba(99,62,158,0.1)] sm:p-3">
+    <article className="group relative flex min-w-0 flex-col rounded-2xl border border-[#efeaf5] bg-white p-2.5 shadow-[0_6px_18px_rgba(24,19,34,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dfd2ef] hover:shadow-[0_12px_28px_rgba(99,62,158,0.1)] sm:p-3">
+      {onToggleCompare && (
+        <button
+          aria-label={
+            isCompared
+              ? `Hapus ${product.name} dari perbandingan`
+              : `Bandingkan ${product.name}`
+          }
+          aria-pressed={isCompared}
+          className={`absolute right-4 top-4 z-10 flex h-7 w-7 items-center justify-center rounded-full shadow-xs transition-colors sm:right-5 sm:top-5 ${
+            isCompared
+              ? 'bg-[#633e9e] text-white'
+              : 'bg-white/90 text-[#5c5568] hover:bg-[#f3edf9] hover:text-[#633e9e]'
+          }`}
+          onClick={() => onToggleCompare(product)}
+          title={isCompared ? 'Dibandingkan' : 'Bandingkan parfum'}
+          type="button"
+        >
+          <Icon name="compare" size={14} strokeWidth={1.9} />
+        </button>
+      )}
+
       <button
         aria-label={`Lihat detail ${product.name}`}
         className="flex w-full flex-col text-left"

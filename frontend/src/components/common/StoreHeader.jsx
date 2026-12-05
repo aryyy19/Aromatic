@@ -11,7 +11,10 @@ function getInitials(name = '') {
 export default function StoreHeader({
   activeTab,
   cartCount,
+  compareCount = 0,
+  isCompareActive = false,
   onCartOpen,
+  onCompareOpen,
   onLoginClick,
   onProfileOpen,
   onSelectCategory,
@@ -77,6 +80,22 @@ export default function StoreHeader({
               </button>
             )
           })}
+          {onCompareOpen && (
+            <button
+              onClick={() => {
+                setIsMenuOpen(false)
+                onCompareOpen()
+              }}
+              type="button"
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                isCompareActive
+                  ? 'bg-[#f3edf9] text-[#633e9e]'
+                  : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
+              }`}
+            >
+              Bandingkan{compareCount > 0 ? ` (${compareCount})` : ''}
+            </button>
+          )}
         </nav>
 
         {/* Right Actions */}
@@ -213,6 +232,22 @@ export default function StoreHeader({
                 {item.label}
               </button>
             ))}
+            {onCompareOpen && (
+              <button
+                className={`rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+                  isCompareActive
+                    ? 'bg-[#f3edf9] text-[#633e9e]'
+                    : 'text-[#181322] hover:bg-[#faf7fd]'
+                }`}
+                onClick={() => {
+                  setIsMenuOpen(false)
+                  onCompareOpen()
+                }}
+                type="button"
+              >
+                Bandingkan Produk ({compareCount})
+              </button>
+            )}
             <button
               className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#181322] hover:bg-[#faf7fd]"
               onClick={() => {

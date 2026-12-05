@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Icon from '../../components/common/Icon'
 import {
   inputClass,
   primaryButtonClass,
@@ -13,23 +14,84 @@ export default function ProductForm({
   product,
 }) {
   const [isActive, setIsActive] = useState(product?.is_active ?? true)
+  const [mainImageFile, setMainImageFile] = useState(null)
+  const [mainImagePreview, setMainImagePreview] = useState('')
+  const [retainedGallery, setRetainedGallery] = useState(() =>
+    Array.isArray(product?.gallery) ? product.gallery : [],
+  )
+  const [newGalleryItems, setNewGalleryItems] = useState([])
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    return () => {
+      if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
+      newGalleryItems.forEach((item) => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
+      })
+    }
+  }, [mainImagePreview, newGalleryItems])
+
+  function handleMainImageChange(event) {
+    const file = event.target.files?.[0] || null
+    if (mainImagePreview) {
+      URL.revokeObjectURL(mainImagePreview)
+    }
+    setMainImageFile(file)
+    setMainImagePreview(file ? URL.createObjectURL(file) : '')
+  }
+
+  function handleGalleryFilesChange(event) {
+    const selected = Array.from(event.target.files || [])
+    if (selected.length === 0) return
+
+    const remainingSlots = Math.max(
+      0,
+      10 - (retainedGallery.length + newGalleryItems.length),
+    )
+    const filesToAdd = selected.slice(0, remainingSlots).map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${file.name}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }))
+
+    setNewGalleryItems((prev) => [...prev, ...filesToAdd])
+    event.target.value = ''
+  }
+
+  function removeRetainedPhoto(url) {
+    setRetainedGallery((prev) => prev.filter((item) => item !== url))
+  }
+
+  function removeNewGalleryPhoto(id) {
+    setNewGalleryItems((prev) => {
+      const target = prev.find((item) => item.id === id)
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl)
+      return prev.filter((item) => item.id !== id)
+    })
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     const formData = new FormData(event.currentTarget)
-    const image = formData.get('image')
     const fields = Object.fromEntries(formData.entries())
     delete fields.image
+    delete fields.gallery_images
     fields.is_active = isActive ? '1' : '0'
 
     try {
-      await onSave(fields, image?.size ? image : null)
+      await onSave(fields, mainImageFile, {
+        galleryFiles: newGalleryItems.map((item) => item.file),
+        retainedGallery,
+        syncGallery: Boolean(product),
+      })
     } catch (saveError) {
       setError(saveError.message)
     }
   }
+
+  const displayedMainImage = mainImagePreview || product?.image || ''
+  const totalGalleryCount = retainedGallery.length + newGalleryItems.length
 
   return (
     <div
@@ -41,7 +103,7 @@ export default function ProductForm({
       <section
         aria-labelledby="product-form-title"
         aria-modal="true"
-        className="max-h-[94vh] w-full max-w-[760px] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7"
+        className="max-h-[94vh] w-full max-w-[780px] overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-7"
         role="dialog"
       >
         <div className="mb-6 flex items-start justify-between gap-4">
@@ -50,10 +112,10 @@ export default function ProductForm({
               className="m-0 text-2xl font-semibold tracking-tight text-[#181322]"
               id="product-form-title"
             >
-              {product ? 'Ubah produk' : 'Tambah produk'}
+              {product ? 'Ubah produk & galeri' : 'Tambah produk baru'}
             </h2>
-            <p className="mb-0 mt-2 text-sm text-[#6e677a]">
-              Isi informasi yang akan digunakan pada katalog.
+            <p className="mb-0 mt-1 text-sm text-[#6e677a]">
+              Lengkapi detail parfum, foto utama, dan galeri multi-foto untuk katalog.
             </p>
           </div>
           <button
@@ -104,7 +166,9 @@ export default function ProductForm({
               name="category_id"
               required
             >
-              <option disabled value="">Pilih kategori</option>
+              <option disabled value="">
+                Pilih kategori
+              </option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
@@ -179,34 +243,119 @@ export default function ProductForm({
             />
           </label>
 
+          {/* Main Photo Upload */}
           <div className="sm:col-span-2">
-            <label className="block text-sm text-[#181322]" htmlFor="product-image">
-              Foto produk
+            <label
+              className="block text-sm font-semibold text-[#181322]"
+              htmlFor="product-image"
+            >
+              Foto utama produk
             </label>
             <div className="mt-2 flex flex-col gap-3 rounded-xl border border-dashed border-[#dfd3ef] bg-[#faf7fd] p-4 sm:flex-row sm:items-center">
-              {product?.image ? (
+              {displayedMainImage ? (
                 <img
-                  alt=""
-                  className="h-16 w-16 rounded-lg object-cover"
-                  src={product.image}
+                  alt="Preview foto utama"
+                  className="h-20 w-20 shrink-0 rounded-xl object-cover shadow-xs"
+                  src={displayedMainImage}
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-[#f3edf9] text-xs text-[#6e677a]">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#f3edf9] text-xs text-[#6e677a]">
                   Kosong
                 </div>
               )}
-              <div>
+              <div className="min-w-0">
                 <input
                   accept="image/jpeg,image/png,image/webp"
-                  className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:text-[#6e677a]"
+                  className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:font-semibold file:text-[#633e9e]"
                   id="product-image"
                   name="image"
+                  onChange={handleMainImageChange}
                   type="file"
                 />
                 <p className="mb-0 mt-1 text-xs text-[#6e677a]">
-                  JPG, PNG, atau WEBP, maksimal 2 MB. Opsional.
+                  JPG, PNG, atau WEBP, maksimal 2 MB. Digunakan sebagai gambar sampul utama.
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Multi-photo Product Gallery */}
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between">
+              <label
+                className="block text-sm font-semibold text-[#181322]"
+                htmlFor="product-gallery"
+              >
+                Galeri produk ({totalGalleryCount}/10 foto)
+              </label>
+              <span className="text-xs text-[#6e677a]">
+                Tampil di carousel detail produk
+              </span>
+            </div>
+
+            <div className="mt-2 rounded-xl border border-[#eae2f3] bg-[#fcfbfe] p-4">
+              {(retainedGallery.length > 0 || newGalleryItems.length > 0) && (
+                <div className="mb-4 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                  {retainedGallery.map((url, idx) => (
+                    <div
+                      className="group relative aspect-square overflow-hidden rounded-xl border border-[#e3d7f3] bg-white"
+                      key={`saved-${url}-${idx}`}
+                    >
+                      <img
+                        alt={`Galeri ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                        src={url}
+                      />
+                      <button
+                        aria-label={`Hapus foto galeri ${idx + 1}`}
+                        className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#181322]/80 text-white transition-colors hover:bg-[#c93b55]"
+                        onClick={() => removeRetainedPhoto(url)}
+                        type="button"
+                      >
+                        <Icon name="close" size={12} strokeWidth={2.4} />
+                      </button>
+                    </div>
+                  ))}
+
+                  {newGalleryItems.map((item, idx) => (
+                    <div
+                      className="group relative aspect-square overflow-hidden rounded-xl border-2 border-[#633e9e] bg-white"
+                      key={item.id}
+                    >
+                      <img
+                        alt={`Foto baru ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                        src={item.previewUrl}
+                      />
+                      <span className="absolute bottom-1 left-1 rounded bg-[#633e9e] px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
+                        Baru
+                      </span>
+                      <button
+                        aria-label={`Batalkan foto baru ${idx + 1}`}
+                        className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#181322]/80 text-white transition-colors hover:bg-[#c93b55]"
+                        onClick={() => removeNewGalleryPhoto(item.id)}
+                        type="button"
+                      >
+                        <Icon name="close" size={12} strokeWidth={2.4} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-[#e3d7f3] file:bg-white file:px-3 file:text-sm file:font-semibold file:text-[#633e9e]"
+                disabled={totalGalleryCount >= 10}
+                id="product-gallery"
+                multiple
+                name="gallery_images"
+                onChange={handleGalleryFilesChange}
+                type="file"
+              />
+              <p className="mb-0 mt-1.5 text-xs text-[#6e677a]">
+                Pilih satu atau beberapa foto sekaligus untuk melengkapi galeri produk.
+              </p>
             </div>
           </div>
 
@@ -229,7 +378,11 @@ export default function ProductForm({
             >
               Batal
             </button>
-            <button className={primaryButtonClass} disabled={isSaving} type="submit">
+            <button
+              className={primaryButtonClass}
+              disabled={isSaving}
+              type="submit"
+            >
               {isSaving ? 'Menyimpan…' : 'Simpan produk'}
             </button>
           </div>

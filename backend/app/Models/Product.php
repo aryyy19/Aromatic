@@ -18,9 +18,19 @@ class Product extends Model
         'price',
         'stock',
         'image',
+        'gallery',
         'is_active',
         'volume_ml',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'gallery' => 'array',
+            'is_active' => 'boolean',
+        ];
+    }
 
     // Membuat slug otomatis ketika produk pertama kali dibuat
     protected static function booted(): void

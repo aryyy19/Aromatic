@@ -11,6 +11,8 @@ import { StoreContext } from './storeState'
 
 const WISHLIST_STORAGE_KEY = 'perfume_store_wishlist'
 const GUEST_CART_STORAGE_KEY = 'perfume_store_guest_cart'
+const COMPARE_STORAGE_KEY = 'aromatic_compare_products'
+const MAX_COMPARE_ITEMS = 3
 
 function readStoredJson(key, fallback) {
   try {
@@ -50,6 +52,13 @@ export function StoreProvider({ children, token }) {
   const [wishlistIds, setWishlistIds] = useState(() =>
     readStoredJson(WISHLIST_STORAGE_KEY, [101, 102, 103]),
   )
+  const [compareProducts, setCompareProducts] = useState(() => {
+    const stored = readStoredJson(COMPARE_STORAGE_KEY, [])
+    return Array.isArray(stored)
+      ? stored.filter((item) => item?.id).slice(0, MAX_COMPARE_ITEMS)
+      : []
+  })
+  const [compareNotice, setCompareNotice] = useState('')
   const [isCartLoading, setIsCartLoading] = useState(Boolean(token))
   const [cartError, setCartError] = useState('')
 
@@ -103,6 +112,23 @@ export function StoreProvider({ children, token }) {
       // Ignore storage quota errors
     }
   }, [wishlistIds])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        COMPARE_STORAGE_KEY,
+        JSON.stringify(compareProducts),
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [compareProducts])
+
+  useEffect(() => {
+    if (!compareNotice) return undefined
+    const timer = window.setTimeout(() => setCompareNotice(''), 3000)
+    return () => window.clearTimeout(timer)
+  }, [compareNotice])
 
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
 
@@ -214,13 +240,20 @@ export function StoreProvider({ children, token }) {
     setCart([])
   }
 
-  async function checkout(shippingAddress) {
+  async function checkout(checkoutPayload) {
     if (!token) throw new Error('Masuk ke akun terlebih dahulu untuk checkout.')
+
+    const isDirect =
+      typeof checkoutPayload === 'object' &&
+      Array.isArray(checkoutPayload?.items) &&
+      checkoutPayload.items.length > 0
 
     setCartError('')
     try {
-      const response = await checkoutUserCart(token, shippingAddress)
-      setCart([])
+      const response = await checkoutUserCart(token, checkoutPayload)
+      if (!isDirect) {
+        setCart([])
+      }
       return response.data
     } catch (error) {
       setCartError(error.message)
@@ -240,6 +273,35 @@ export function StoreProvider({ children, token }) {
     )
   }
 
+  function toggleCompare(product) {
+    if (!product?.id) return
+    setCompareProducts((current) => {
+      const exists = current.some((item) => item.id === product.id)
+      if (exists) {
+        setCompareNotice('')
+        return current.filter((item) => item.id !== product.id)
+      }
+      if (current.length >= MAX_COMPARE_ITEMS) {
+        setCompareNotice(`Maksimal ${MAX_COMPARE_ITEMS} produk untuk dibandingkan.`)
+        return current
+      }
+      setCompareNotice('')
+      return [...current, product]
+    })
+  }
+
+  function removeCompare(productId) {
+    setCompareNotice('')
+    setCompareProducts((current) =>
+      current.filter((item) => item.id !== productId),
+    )
+  }
+
+  function clearCompare() {
+    setCompareNotice('')
+    setCompareProducts([])
+  }
+
   const value = {
     addItem,
     cart,
@@ -248,8 +310,13 @@ export function StoreProvider({ children, token }) {
     checkout,
     clearCart,
     clearCartError,
+    clearCompare,
+    compareNotice,
+    compareProducts,
     isCartLoading,
+    removeCompare,
     removeItem,
+    toggleCompare,
     toggleWishlist,
     updateItemQuantity,
     wishlistIds,
