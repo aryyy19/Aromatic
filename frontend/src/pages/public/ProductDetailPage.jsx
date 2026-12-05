@@ -65,11 +65,14 @@ function ProductNotFound({ fetchError, onBack }) {
 }
 
 function ProductDetailContent({
+  compareIds = [],
+  isCompared = false,
   isWishlisted,
   onAddToCart,
   onBack,
   onBuyNow,
   onProductOpen,
+  onToggleCompare,
   onToggleWishlist,
   product,
   relatedProducts,
@@ -206,19 +209,44 @@ function ProductDetailContent({
           </nav>
         </div>
 
-        <button
-          aria-label={isWishlisted ? 'Hapus dari favorit' : 'Tambah ke favorit'}
-          aria-pressed={isWishlisted}
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-            isWishlisted
-              ? 'bg-[#f4effa] text-[#633e9e]'
-              : 'bg-[#faf7fd] text-[#181322] hover:bg-[#f4effa]'
-          }`}
-          onClick={() => onToggleWishlist(product.id)}
-          type="button"
-        >
-          <Icon filled={isWishlisted} name="heart" size={20} />
-        </button>
+        <div className="flex items-center gap-2">
+          {onToggleCompare && (
+            <button
+              aria-label={
+                isCompared
+                  ? 'Hapus dari perbandingan'
+                  : 'Tambah ke perbandingan'
+              }
+              aria-pressed={isCompared}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors ${
+                isCompared
+                  ? 'bg-[#633e9e] text-white'
+                  : 'bg-[#faf7fd] text-[#181322] hover:bg-[#f4effa] hover:text-[#633e9e]'
+              }`}
+              onClick={() => onToggleCompare(product)}
+              type="button"
+            >
+              <Icon name="compare" size={16} />
+              <span className="hidden sm:inline">
+                {isCompared ? 'Dibandingkan' : 'Bandingkan'}
+              </span>
+            </button>
+          )}
+
+          <button
+            aria-label={isWishlisted ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+            aria-pressed={isWishlisted}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+              isWishlisted
+                ? 'bg-[#f4effa] text-[#633e9e]'
+                : 'bg-[#faf7fd] text-[#181322] hover:bg-[#f4effa]'
+            }`}
+            onClick={() => onToggleWishlist(product.id)}
+            type="button"
+          >
+            <Icon filled={isWishlisted} name="heart" size={20} />
+          </button>
+        </div>
       </div>
 
       {/* Main Responsive 2-Column Product Layout */}
@@ -454,9 +482,11 @@ function ProductDetailContent({
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {relatedProducts.map((item) => (
               <ProductCard
+                isCompared={compareIds.includes(item.id)}
                 isWishlisted={wishlistIds.includes(item.id)}
                 key={item.id}
                 onOpen={onProductOpen}
+                onToggleCompare={onToggleCompare}
                 onToggleWishlist={onToggleWishlist}
                 product={item}
               />
@@ -470,10 +500,12 @@ function ProductDetailContent({
 
 export default function ProductDetailPage({
   catalogProducts,
+  compareIds = [],
   onAddToCart,
   onBack,
   onBuyNow,
   onProductOpen,
+  onToggleCompare,
   onToggleWishlist,
   productIdentifier,
   wishlistIds,
@@ -555,12 +587,15 @@ export default function ProductDetailPage({
 
   return (
     <ProductDetailContent
+      compareIds={compareIds}
+      isCompared={compareIds.includes(resolvedProduct.id)}
       isWishlisted={wishlistIds.includes(resolvedProduct.id)}
       key={resolvedProduct.id}
       onAddToCart={onAddToCart}
       onBack={onBack}
       onBuyNow={onBuyNow}
       onProductOpen={onProductOpen}
+      onToggleCompare={onToggleCompare}
       onToggleWishlist={onToggleWishlist}
       product={resolvedProduct}
       relatedProducts={relatedProducts}

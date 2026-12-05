@@ -77,6 +77,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
 
+    // Statistik penjualan & ringkasan dashboard
+    Route::get('/stats', [OrderController::class, 'adminStats']);
+
     // Mengelola kategori
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);

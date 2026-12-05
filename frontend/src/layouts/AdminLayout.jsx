@@ -1,8 +1,9 @@
 import Icon from '../components/common/Icon'
 
 const navigation = [
-  { id: 'overview', label: 'Ringkasan', icon: 'grid' },
-  { id: 'products', label: 'Produk', icon: 'bottle' },
+  { id: 'overview', label: 'Statistik', icon: 'trendingUp' },
+  { id: 'products', label: 'Kelola Produk', icon: 'bottle' },
+  { id: 'gallery', label: 'Galeri Produk', icon: 'image' },
   { id: 'categories', label: 'Kategori', icon: 'filter' },
   { id: 'orders', label: 'Pesanan', icon: 'bag' },
 ]
@@ -10,6 +11,7 @@ const navigation = [
 export default function AdminLayout({
   activePage,
   children,
+  onAddProduct,
   onLogout,
   onNavigate,
   user,
@@ -73,8 +75,19 @@ export default function AdminLayout({
                 Panel admin
               </p>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="hidden max-w-48 truncate text-sm text-[#6e677a] sm:block">
+            <div className="flex items-center gap-2 sm:gap-3">
+              {onAddProduct && (
+                <button
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#6b43a8] px-3 text-xs font-bold text-white transition-colors hover:bg-[#57348f] sm:min-h-10 sm:px-3.5 sm:text-sm"
+                  onClick={onAddProduct}
+                  type="button"
+                >
+                  <Icon name="plus" size={15} />
+                  <span className="hidden sm:inline">Tambah produk</span>
+                  <span className="sm:hidden">Produk</span>
+                </button>
+              )}
+              <span className="hidden max-w-48 truncate text-sm text-[#6e677a] md:block">
                 {user?.name}
               </span>
               <button

@@ -5,8 +5,11 @@ export default function StoreLayout({
   activeTab,
   cartCount,
   children,
+  compareCount = 0,
   hideBottomNav = false,
+  isCompareActive = false,
   onCartOpen,
+  onCompareOpen,
   onLoginClick,
   onProfileOpen,
   onSelectCategory,
@@ -23,7 +26,10 @@ export default function StoreLayout({
       <StoreHeader
         activeTab={activeTab}
         cartCount={cartCount}
+        compareCount={compareCount}
+        isCompareActive={isCompareActive}
         onCartOpen={onCartOpen}
+        onCompareOpen={onCompareOpen}
         onLoginClick={onLoginClick}
         onProfileOpen={onProfileOpen}
         onSelectCategory={onSelectCategory}

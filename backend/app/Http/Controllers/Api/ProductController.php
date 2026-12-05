@@ -95,11 +95,40 @@ class ProductController extends Controller
             $query->where('category_id', $request->category_id);
         }
 
+        // Filter status aktif
+        if ($request->filled('is_active')) {
+            $query->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        // Filter stok menipis
+        if ($request->boolean('low_stock')) {
+            $query->where('stock', '<=', 5);
+        }
+
         $products = $query->latest()->paginate(
             min((int) $request->input('per_page', 12), 50)
         );
 
         return ProductResource::collection($products);
+    }
+
+    /**
+     * Ekstrak path relatif storage disk 'public' dari URL penuh atau path tersimpan.
+     */
+    protected function extractStoragePath(string $value): ?string
+    {
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $storageMarker = '/storage/';
+        $pos = strpos($trimmed, $storageMarker);
+        if ($pos !== false) {
+            return ltrim(substr($trimmed, $pos + strlen($storageMarker)), '/');
+        }
+
+        return ltrim($trimmed, '/');
     }
 
     
@@ -117,6 +146,8 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'gallery_images' => 'nullable|array|max:10',
+            'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
             'is_active' => 'sometimes|boolean',
             'volume_ml' => 'nullable|integer|min:1|max:65535',
         ]);
@@ -126,6 +157,16 @@ class ProductController extends Controller
             $validated['image'] = $request->file('image')
                 ->store('products', 'public');
         }
+
+        // Upload galeri multi-foto jika tersedia
+        $galleryPaths = [];
+        if ($request->hasFile('gallery_images')) {
+            foreach ($request->file('gallery_images') as $file) {
+                $galleryPaths[] = $file->store('products/gallery', 'public');
+            }
+        }
+        $validated['gallery'] = $galleryPaths;
+        unset($validated['gallery_images']);
 
         // Default produk aktif jika tidak dikirim
         $validated['is_active'] = $validated['is_active'] ?? true;
@@ -157,6 +198,11 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'gallery_images' => 'nullable|array|max:10',
+            'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
+            'retained_gallery' => 'nullable|array',
+            'retained_gallery.*' => 'nullable|string',
+            'sync_gallery' => 'sometimes|boolean',
             'is_active' => 'required|boolean',
             'volume_ml' => 'nullable|integer|min:1|max:65535',
         ]);
@@ -171,6 +217,33 @@ class ProductController extends Controller
             $validated['image'] = $request->file('image')
                 ->store('products', 'public');
         }
+
+        // Kelola galeri produk jika dikirim dari form
+        $existingGallery = is_array($product->gallery) ? $product->gallery : [];
+        if ($request->boolean('sync_gallery') || $request->has('retained_gallery') || $request->hasFile('gallery_images')) {
+            $retained = collect($request->input('retained_gallery', []))
+                ->map(fn ($entry) => $this->extractStoragePath((string) $entry))
+                ->filter(fn ($path) => $path && in_array($path, $existingGallery, true))
+                ->values()
+                ->all();
+
+            // Hapus file galeri lama yang dibuang oleh admin
+            foreach ($existingGallery as $oldPath) {
+                if (!in_array($oldPath, $retained, true)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+
+            if ($request->hasFile('gallery_images')) {
+                foreach ($request->file('gallery_images') as $file) {
+                    $retained[] = $file->store('products/gallery', 'public');
+                }
+            }
+
+            $validated['gallery'] = array_values(array_unique($retained));
+        }
+
+        unset($validated['gallery_images'], $validated['retained_gallery'], $validated['sync_gallery']);
 
         // Memperbarui produk tanpa mengubah slug
         $product->update($validated);
@@ -192,6 +265,14 @@ class ProductController extends Controller
         // Menghapus gambar produk dari storage
         if ($product->image) {
             Storage::disk('public')->delete($product->image);
+        }
+
+        if (is_array($product->gallery)) {
+            foreach ($product->gallery as $galleryPath) {
+                if ($galleryPath) {
+                    Storage::disk('public')->delete($galleryPath);
+                }
+            }
         }
 
         $product->delete();

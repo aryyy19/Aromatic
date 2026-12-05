@@ -74,6 +74,10 @@ export function adminRequest(path, options) {
   return request(path, options)
 }
 
+export function getAdminStats(token, signal) {
+  return request('/admin/stats', { signal, token })
+}
+
 export function getAdminCategories(token, signal) {
   return request('/admin/categories', { signal, token })
 }
@@ -99,6 +103,8 @@ export function getAdminProducts(token, filters, signal) {
   const path = withQuery('/admin/products', {
     search: filters.search,
     category_id: filters.categoryId,
+    is_active: filters.isActive,
+    low_stock: filters.lowStock ? '1' : undefined,
     page: filters.page,
     per_page: filters.perPage || 12,
   })
@@ -106,7 +112,13 @@ export function getAdminProducts(token, filters, signal) {
   return request(path, { signal, token })
 }
 
-export function saveAdminProduct(token, fields, image, productId) {
+export function saveAdminProduct(
+  token,
+  fields,
+  image,
+  productId,
+  galleryOptions = {},
+) {
   const body = new FormData()
 
   Object.entries(fields).forEach(([key, value]) => {
@@ -116,6 +128,23 @@ export function saveAdminProduct(token, fields, image, productId) {
   if (image) {
     body.append('image', image)
   }
+
+  const {
+    galleryFiles = [],
+    retainedGallery = [],
+    syncGallery = false,
+  } = galleryOptions
+
+  if (syncGallery) {
+    body.append('sync_gallery', '1')
+    retainedGallery.forEach((item) => {
+      body.append('retained_gallery[]', item)
+    })
+  }
+
+  galleryFiles.forEach((file) => {
+    body.append('gallery_images[]', file)
+  })
 
   const path = productId ? `/admin/products/${productId}` : '/admin/products'
 
@@ -137,8 +166,19 @@ export function deleteAdminProduct(token, productId) {
   })
 }
 
-export function getAdminOrders(token, page = 1, signal) {
-  return request(withQuery('/admin/orders', { page }), { signal, token })
+export function getAdminOrders(token, pageOrFilters = 1, signal) {
+  const filters =
+    typeof pageOrFilters === 'object' && pageOrFilters !== null
+      ? pageOrFilters
+      : { page: pageOrFilters }
+
+  return request(
+    withQuery('/admin/orders', {
+      page: filters.page || 1,
+      status: filters.status,
+    }),
+    { signal, token },
+  )
 }
 
 export function getAdminOrder(token, orderId, signal) {

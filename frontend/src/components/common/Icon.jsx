@@ -31,6 +31,16 @@ const iconPaths = {
   chevronRight: <path d="m9.5 6.5 5 5.5-5 5.5" />,
   check: <path d="m5 12.5 4.2 4.2L19 7" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
+  compare: (
+    <>
+      <path d="M16 4h4v4" />
+      <path d="M4 16v4h4" />
+      <path d="m20 4-6.5 6.5" />
+      <path d="M4 20l6.5-6.5" />
+      <path d="M16 20h4v-4" />
+      <path d="M20 20 4 4" />
+    </>
+  ),
   eye: (
     <>
       <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
@@ -67,6 +77,13 @@ const iconPaths = {
     <path d="M20.4 8.6c0 5.1-8.4 9.9-8.4 9.9S3.6 13.7 3.6 8.6A4.5 4.5 0 0 1 12 6.2a4.5 4.5 0 0 1 8.4 2.4Z" />
   ),
   home: <path d="m3.5 10.5 8.5-7 8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1v-9.5Z" />,
+  image: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="8.8" cy="9.5" r="1.4" />
+      <path d="m4.5 16.5 4.8-4.5 3.6 3.2 2.8-2.4 3.8 3.7" />
+    </>
+  ),
   login: (
     <>
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
@@ -81,6 +98,12 @@ const iconPaths = {
       <path d="M19 12H9" />
     </>
   ),
+  mapPin: (
+    <>
+      <path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0c0 5.4 6.5 11 6.5 11Z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </>
+  ),
   men: (
     <>
       <circle cx="12" cy="8.5" r="3.25" />
@@ -90,6 +113,12 @@ const iconPaths = {
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   minus: <path d="M6 12h12" />,
+  package: (
+    <>
+      <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+      <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5M16 5.25l-8 4.5" />
+    </>
+  ),
   plus: <path d="M12 6v12m-6-6h12" />,
   qrCode: (
     <>
@@ -118,6 +147,12 @@ const iconPaths = {
   trash: (
     <>
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+    </>
+  ),
+  trendingUp: (
+    <>
+      <path d="m3 17 6-6 4 4 8-8" />
+      <path d="M15 7h6v6" />
     </>
   ),
   user: (

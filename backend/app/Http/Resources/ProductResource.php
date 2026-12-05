@@ -24,6 +24,13 @@ class ProductResource extends JsonResource
             'image' => $this->image
                 ? asset('storage/' . $this->image)
                 : null,
+            'gallery' => collect($this->gallery ?? [])
+                ->filter()
+                ->map(fn ($path) => str_starts_with($path, 'http')
+                    ? $path
+                    : asset('storage/' . ltrim($path, '/')))
+                ->values()
+                ->all(),
             'is_active' => $this->is_active,
             'volume_ml' => $this->volume_ml,
             'created_at' => $this->created_at,

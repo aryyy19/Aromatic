@@ -99,6 +99,19 @@ export default function LoginPage({
         password: loginForm.password,
       })
 
+      const redirectTarget = new URLSearchParams(window.location.search).get(
+        'redirect',
+      )
+
+      if (
+        redirectTarget &&
+        redirectTarget.startsWith('/') &&
+        !redirectTarget.startsWith('//')
+      ) {
+        onNavigate(redirectTarget)
+        return
+      }
+
       if (loggedInUser?.role === 'admin') {
         onNavigate('/admin')
         return

@@ -4,42 +4,65 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderResource;
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
-    // Checkout keranjang menjadi pesanan
+    // Checkout keranjang atau pembelian langsung menjadi pesanan
     public function checkout(Request $request)
     {
         $validated = $request->validate([
             'payment_method' => 'required|string|max:50',
             'shipping_address' => 'required|string',
+            'items' => 'nullable|array|min:1',
+            'items.*.product_id' => 'required_with:items|integer|exists:products,id',
+            'items.*.quantity' => 'required_with:items|integer|min:1',
         ]);
 
         try {
             $order = DB::transaction(function () use ($request, $validated) {
+                $directItems = $validated['items'] ?? null;
+                $isDirectCheckout = is_array($directItems) && count($directItems) > 0;
 
-                // Mengambil cart user beserta produk
-                $carts = $request->user()
-                    ->carts()
-                    ->with('product')
-                    ->lockForUpdate()
-                    ->get();
+                $lineItems = [];
 
-                if ($carts->isEmpty()) {
-                    abort(422, 'Keranjang belanja kosong.');
+                if ($isDirectCheckout) {
+                    foreach ($directItems as $entry) {
+                        $productId = (int) $entry['product_id'];
+                        $qty = (int) $entry['quantity'];
+                        $lineItems[$productId] = ($lineItems[$productId] ?? 0) + $qty;
+                    }
+                } else {
+                    // Mengambil cart user beserta produk
+                    $carts = $request->user()
+                        ->carts()
+                        ->with('product')
+                        ->lockForUpdate()
+                        ->get();
+
+                    if ($carts->isEmpty()) {
+                        abort(422, 'Keranjang belanja kosong.');
+                    }
+
+                    foreach ($carts as $cart) {
+                        $lineItems[(int) $cart->product_id] = (int) $cart->quantity;
+                    }
                 }
 
                 $totalPrice = 0;
+                $lockedProducts = [];
 
                 // Memastikan stok dan produk masih tersedia
-                foreach ($carts as $cart) {
+                foreach ($lineItems as $productId => $quantity) {
                     $product = Product::where('is_active', true)
-                        ->whereKey($cart->product_id)
+                        ->whereKey($productId)
                         ->lockForUpdate()
                         ->first();
 
@@ -47,11 +70,12 @@ class OrderController extends Controller
                         abort(422, 'Salah satu produk tidak tersedia.');
                     }
 
-                    if ($product->stock < $cart->quantity) {
+                    if ($product->stock < $quantity) {
                         abort(422, 'Stok salah satu produk tidak mencukupi.');
                     }
 
-                    $totalPrice += $product->price * $cart->quantity;
+                    $lockedProducts[$productId] = $product;
+                    $totalPrice += $product->price * $quantity;
                 }
 
                 // Membuat pesanan
@@ -65,23 +89,23 @@ class OrderController extends Controller
                 ]);
 
                 // Membuat detail pesanan dan mengurangi stok
-                foreach ($carts as $cart) {
-                    $product = Product::whereKey($cart->product_id)
-                        ->lockForUpdate()
-                        ->firstOrFail();
+                foreach ($lineItems as $productId => $quantity) {
+                    $product = $lockedProducts[$productId];
 
                     $order->items()->create([
                         'product_id' => $product->id,
-                        'quantity' => $cart->quantity,
+                        'quantity' => $quantity,
                         'price' => $product->price,
                     ]);
 
                     // Mengurangi stok produk
-                    $product->decrement('stock', $cart->quantity);
+                    $product->decrement('stock', $quantity);
                 }
 
-                // Mengosongkan keranjang setelah checkout
-                $request->user()->carts()->delete();
+                // Kosongkan keranjang hanya jika checkout berasal dari keranjang
+                if (!$isDirectCheckout) {
+                    $request->user()->carts()->delete();
+                }
 
                 return $order;
             });
@@ -126,12 +150,138 @@ class OrderController extends Controller
         return new OrderResource($order);
     }
 
-    // Menampilkan seluruh pesanan untuk admin
-    public function adminIndex()
+    // Menampilkan statistik penjualan dan ringkasan toko untuk admin
+    public function adminStats()
     {
-        $orders = Order::with(['user', 'items.product.category'])
+        $totalRevenue = (float) Order::where('status', '!=', 'cancelled')->sum('total_price');
+        $paidRevenue = (float) Order::whereIn('status', ['paid', 'shipped', 'completed'])->sum('total_price');
+
+        $statusCounts = Order::select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        $ordersByStatus = [
+            'pending' => (int) ($statusCounts['pending'] ?? 0),
+            'paid' => (int) ($statusCounts['paid'] ?? 0),
+            'shipped' => (int) ($statusCounts['shipped'] ?? 0),
+            'completed' => (int) ($statusCounts['completed'] ?? 0),
+            'cancelled' => (int) ($statusCounts['cancelled'] ?? 0),
+        ];
+
+        $totalOrders = array_sum($ordersByStatus);
+
+        // Tren pendapatan 7 hari terakhir
+        $startDate = now()->subDays(6)->startOfDay();
+        $rawDaily = Order::where('created_at', '>=', $startDate)
+            ->where('status', '!=', 'cancelled')
+            ->select(
+                DB::raw('DATE(created_at) as date'),
+                DB::raw('COUNT(*) as orders_count'),
+                DB::raw('SUM(total_price) as revenue')
+            )
+            ->groupBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $dailyRevenue = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i);
+            $dateKey = $day->format('Y-m-d');
+            $entry = $rawDaily->get($dateKey);
+            $dailyRevenue[] = [
+                'date' => $dateKey,
+                'label' => $day->locale('id')->isoFormat('ddd'),
+                'orders' => $entry ? (int) $entry->orders_count : 0,
+                'revenue' => $entry ? (float) $entry->revenue : 0,
+            ];
+        }
+
+        // 5 produk terlaris (non-cancelled)
+        $topSelling = OrderItem::query()
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->where('orders.status', '!=', 'cancelled')
+            ->select(
+                'products.id',
+                'products.name',
+                'products.brand',
+                'products.image',
+                'products.stock',
+                DB::raw('SUM(order_items.quantity) as total_sold'),
+                DB::raw('SUM(order_items.quantity * order_items.price) as total_revenue')
+            )
+            ->groupBy('products.id', 'products.name', 'products.brand', 'products.image', 'products.stock')
+            ->orderByDesc('total_sold')
+            ->limit(5)
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'id' => (int) $row->id,
+                    'name' => $row->name,
+                    'brand' => $row->brand,
+                    'image' => $row->image ? asset('storage/' . $row->image) : null,
+                    'stock' => (int) $row->stock,
+                    'total_sold' => (int) $row->total_sold,
+                    'total_revenue' => (float) $row->total_revenue,
+                ];
+            })
+            ->values();
+
+        // Produk stok menipis (<= 5)
+        $lowStockItems = Product::with('category')
+            ->where('stock', '<=', 5)
+            ->orderBy('stock')
+            ->limit(6)
+            ->get(['id', 'category_id', 'name', 'brand', 'stock', 'is_active', 'image'])
+            ->map(function ($product) {
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'brand' => $product->brand,
+                    'category' => $product->category?->name,
+                    'stock' => (int) $product->stock,
+                    'is_active' => (bool) $product->is_active,
+                    'image' => $product->image ? asset('storage/' . $product->image) : null,
+                ];
+            })
+            ->values();
+
+        $recentOrders = Order::with(['user', 'items.product.category'])
             ->latest()
-            ->paginate(10);
+            ->limit(5)
+            ->get();
+
+        return response()->json([
+            'data' => [
+                'total_revenue' => $totalRevenue,
+                'paid_revenue' => $paidRevenue,
+                'total_orders' => $totalOrders,
+                'orders_by_status' => $ordersByStatus,
+                'total_products' => Product::count(),
+                'active_products' => Product::where('is_active', true)->count(),
+                'low_stock_count' => Product::where('stock', '<=', 5)->count(),
+                'out_of_stock_count' => Product::where('stock', '<=', 0)->count(),
+                'total_categories' => Category::count(),
+                'total_customers' => User::where('role', 'user')->count(),
+                'daily_revenue' => $dailyRevenue,
+                'top_selling_products' => $topSelling,
+                'low_stock_items' => $lowStockItems,
+                'recent_orders' => OrderResource::collection($recentOrders),
+            ],
+        ]);
+    }
+
+    // Menampilkan seluruh pesanan untuk admin
+    public function adminIndex(Request $request)
+    {
+        $query = Order::with(['user', 'items.product.category'])->latest();
+
+        if ($request->filled('status') && in_array($request->status, ['pending', 'paid', 'shipped', 'completed', 'cancelled'], true)) {
+            $query->where('status', $request->status);
+        }
+
+        $orders = $query->paginate(10);
 
         return OrderResource::collection($orders);
     }

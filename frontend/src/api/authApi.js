@@ -81,8 +81,17 @@ export function logoutAccount(token) {
   })
 }
 
-export function getUserOrders(token, signal) {
-  return authRequest('/orders', { signal, token })
+export function getUserOrders(token, pageOrSignal = 1, maybeSignal) {
+  let page = 1
+  let signal = maybeSignal
+
+  if (pageOrSignal && typeof pageOrSignal === 'object') {
+    signal = pageOrSignal
+  } else if (typeof pageOrSignal === 'number' && pageOrSignal > 1) {
+    page = pageOrSignal
+  }
+
+  return authRequest(`/orders?page=${page}`, { signal, token })
 }
 
 export function getUserCart(token, signal) {
@@ -119,11 +128,21 @@ export function clearUserCart(token) {
   })
 }
 
-export function checkoutUserCart(token, shippingAddress) {
+export function checkoutUserCart(token, payload) {
+  const isStringPayload = typeof payload === 'string'
+  const shippingAddress = isStringPayload ? payload : payload?.shippingAddress
+  const paymentMethod = isStringPayload
+    ? 'QRIS'
+    : payload?.paymentMethod || 'QRIS'
+  const items = !isStringPayload && Array.isArray(payload?.items) && payload.items.length > 0
+    ? payload.items
+    : undefined
+
   return authRequest('/checkout', {
     body: {
-      payment_method: 'QRIS',
+      payment_method: paymentMethod,
       shipping_address: shippingAddress,
+      ...(items ? { items } : {}),
     },
     method: 'POST',
     token,

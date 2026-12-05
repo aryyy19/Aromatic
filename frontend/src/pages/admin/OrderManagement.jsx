@@ -150,6 +150,7 @@ function OrderDetailDialog({ onClose, orderId, token }) {
 export default function OrderManagement({ token }) {
   const [orders, setOrders] = useState([])
   const [meta, setMeta] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [selectedOrderId, setSelectedOrderId] = useState(null)
   const [busyOrderId, setBusyOrderId] = useState(null)
@@ -161,7 +162,7 @@ export default function OrderManagement({ token }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    getAdminOrders(token, page, controller.signal)
+    getAdminOrders(token, { page, status: statusFilter }, controller.signal)
       .then((response) => {
         setOrders(response.data)
         setMeta(response.meta)
@@ -174,7 +175,7 @@ export default function OrderManagement({ token }) {
       })
 
     return () => controller.abort()
-  }, [page, reloadKey, token])
+  }, [page, reloadKey, statusFilter, token])
 
   function reloadOrders() {
     setError('')
@@ -235,6 +236,30 @@ export default function OrderManagement({ token }) {
         </div>
       )}
 
+      <div className="mb-4 flex flex-wrap gap-2">
+        {[
+          { value: '', label: 'Semua' },
+          ...orderStatuses,
+        ].map((chip) => (
+          <button
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              statusFilter === chip.value
+                ? 'bg-[#633e9e] text-white'
+                : 'bg-white border border-[#eae2f3] text-[#6e677a] hover:bg-[#f4effa]'
+            }`}
+            key={chip.value || 'all'}
+            onClick={() => {
+              setIsLoading(true)
+              setStatusFilter(chip.value)
+              setPage(1)
+            }}
+            type="button"
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+
       {isLoading ? (
         <LoadingState label="Memuat pesanan…" />
       ) : orders.length ? (
@@ -244,6 +269,7 @@ export default function OrderManagement({ token }) {
               <thead className="bg-[#faf7fd] text-xs text-[#6e677a]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Pesanan</th>
+                  <th className="px-4 py-3 font-medium">Pelanggan</th>
                   <th className="px-4 py-3 font-medium">Tanggal</th>
                   <th className="px-4 py-3 text-right font-medium">Total</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -253,8 +279,21 @@ export default function OrderManagement({ token }) {
               <tbody>
                 {orders.map((order) => (
                   <tr className="border-t border-[#eae2f3]" key={order.id}>
-                    <td className="px-4 py-4 font-medium text-[#181322]">
-                      {order.order_number}
+                    <td className="px-4 py-4">
+                      <p className="m-0 font-medium text-[#181322]">
+                        {order.order_number}
+                      </p>
+                      <p className="mb-0 mt-0.5 text-xs text-[#6e677a]">
+                        {order.payment_method}
+                      </p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <p className="m-0 text-sm text-[#181322]">
+                        {order.user?.name || 'Pelanggan'}
+                      </p>
+                      <p className="mb-0 mt-0.5 text-xs text-[#6e677a]">
+                        {order.user?.email || '—'}
+                      </p>
                     </td>
                     <td className="px-4 py-4 text-[#6e677a]">
                       {formatDate(order.created_at)}

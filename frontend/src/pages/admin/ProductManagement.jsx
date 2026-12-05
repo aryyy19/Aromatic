@@ -18,22 +18,32 @@ import {
 } from '../../components/admin/AdminShared'
 import ProductForm from './ProductForm'
 
-export default function ProductManagement({ token }) {
+export default function ProductManagement({ addProductSignal = 0, token }) {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [meta, setMeta] = useState(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [productToEdit, setProductToEdit] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isFormOpen, setIsFormOpen] = useState(addProductSignal > 0)
+  const [lastSignal, setLastSignal] = useState(addProductSignal)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [busyProductId, setBusyProductId] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+
+  if (addProductSignal !== lastSignal) {
+    setLastSignal(addProductSignal)
+    if (addProductSignal > 0) {
+      setProductToEdit(null)
+      setIsFormOpen(true)
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -51,7 +61,19 @@ export default function ProductManagement({ token }) {
 
     getAdminProducts(
       token,
-      { categoryId, page, search, perPage: 12 },
+      {
+        categoryId,
+        isActive:
+          statusFilter === 'active'
+            ? '1'
+            : statusFilter === 'hidden'
+              ? '0'
+              : undefined,
+        lowStock: statusFilter === 'low_stock',
+        page,
+        search,
+        perPage: 12,
+      },
       controller.signal,
     )
       .then((response) => {
@@ -66,7 +88,7 @@ export default function ProductManagement({ token }) {
       })
 
     return () => controller.abort()
-  }, [categoryId, page, reloadKey, search, token])
+  }, [categoryId, page, reloadKey, search, statusFilter, token])
 
   function handleSearch(event) {
     event.preventDefault()
@@ -75,12 +97,18 @@ export default function ProductManagement({ token }) {
     setSearch(searchInput.trim())
   }
 
-  async function handleSave(fields, image) {
+  async function handleSave(fields, image, galleryOptions) {
     setIsSaving(true)
     setError('')
 
     try {
-      await saveAdminProduct(token, fields, image, productToEdit?.id)
+      await saveAdminProduct(
+        token,
+        fields,
+        image,
+        productToEdit?.id,
+        galleryOptions,
+      )
       setIsFormOpen(false)
       setProductToEdit(null)
       setNotice(productToEdit ? 'Produk berhasil diperbarui.' : 'Produk berhasil ditambahkan.')
@@ -153,7 +181,7 @@ export default function ProductManagement({ token }) {
 
       <section className="mb-4 rounded-xl border border-[#eae2f3] bg-white p-4">
         <form
-          className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_220px_auto]"
+          className="grid gap-3 sm:grid-cols-[minmax(200px,1fr)_200px_190px_auto]"
           onSubmit={handleSearch}
         >
           <input
@@ -179,6 +207,21 @@ export default function ProductManagement({ token }) {
                 {category.name}
               </option>
             ))}
+          </select>
+          <select
+            aria-label="Filter status produk"
+            className={inputClass}
+            onChange={(event) => {
+              setIsLoading(true)
+              setStatusFilter(event.target.value)
+              setPage(1)
+            }}
+            value={statusFilter}
+          >
+            <option value="all">Semua status</option>
+            <option value="active">Aktif</option>
+            <option value="hidden">Disembunyikan</option>
+            <option value="low_stock">Stok menipis (≤ 5)</option>
           </select>
           <button className={secondaryButtonClass} type="submit">
             Cari
@@ -222,6 +265,10 @@ export default function ProductManagement({ token }) {
                           </p>
                           <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                             {product.brand}
+                            {Array.isArray(product.gallery) &&
+                            product.gallery.length > 0
+                              ? ` · +${product.gallery.length} galeri`
+                              : ''}
                           </p>
                         </div>
                       </div>
