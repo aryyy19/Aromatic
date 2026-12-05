@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import { getUserOrders } from '../../api/authApi'
-import formatPrice from '../../components/common/formatPrice'
-import ProductCard from '../../components/catalog/ProductCard'
-import ProductImage from '../../components/catalog/ProductImage'
-import {
-  enrichProduct,
-  FALLBACK_PRODUCTS,
-} from '../../context/catalogData'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useOutletContext } from 'react-router-dom'
+import Icon from '../../components/shared/Icon'
+import formatPrice from '../../components/shared/formatPrice'
+import { formatPaymentMethod } from '../../components/shared/paymentMethod'
+import ProductImage from '../../components/user/ProductImage'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useAuth } from '../../utils/AuthContext'
+import { useCart } from '../../utils/CartContext'
+import { useOrders } from '../../utils/OrderContext'
+import { enrichProduct } from '../../utils/catalogData'
 import {
   deleteSavedAddress,
   getSavedAddresses,
@@ -46,7 +48,6 @@ const GENDER_PREFERENCE_LABELS = {
 const DASHBOARD_TABS = [
   { id: 'overview', label: 'Ringkasan', icon: 'grid' },
   { id: 'orders', label: 'Pesanan', icon: 'package' },
-  { id: 'wishlist', label: 'Favorit', icon: 'heart' },
   { id: 'account', label: 'Data Akun', icon: 'user' },
 ]
 
@@ -158,7 +159,10 @@ function OrderCard({ isExpanded, onToggle, order }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#f5f0fa] pt-2.5 text-xs">
           <span className="text-[#6e677a]">
-            Metode: <strong className="text-[#181322]">{order.payment_method || 'QRIS'}</strong>
+            Metode:{' '}
+            <strong className="text-[#181322]">
+              {formatPaymentMethod(order.payment_method)}
+            </strong>
           </span>
           <strong className="text-sm font-extrabold text-[#633e9e]">
             {formatPrice(order.total_price)}
@@ -231,37 +235,25 @@ function OrderCard({ isExpanded, onToggle, order }) {
   )
 }
 
-export default function ProfilePage({
-  cart = [],
-  cartCount,
-  catalogProducts = [],
-  compareIds = [],
-  isCheckingAuth,
-  onBack,
-  onLogin,
-  onLogout,
-  onOpenAdmin,
-  onOpenCart,
-  onProductOpen,
-  onToggleCompare,
-  onToggleWishlist,
-  token,
-  user,
-  wishlistIds = [],
-}) {
+export default function ProfilePage() {
+  const navigate = useNavigate()
+  const { openCartDrawer } = useOutletContext()
+  const { isAuthenticated, isCheckingAuth, logout: onLogout, token, user } = useAuth()
+  const {
+    cart,
+    cartCount,
+  } = useCart()
+  const { getOrders } = useOrders()
+
+  const onBack = () => navigate('/')
+  const onLogin = () => navigate('/login')
+  const onOpenAdmin = () => navigate('/admin')
+  const onOpenCart = () => openCartDrawer('cart')
+
   const [activeDashboardTab, setActiveDashboardTab] = useState('overview')
   const [statusFilter, setStatusFilter] = useState('all')
   const [expandedOrderId, setExpandedOrderId] = useState(null)
   const [orderPage, setOrderPage] = useState(1)
-  const [orders, setOrders] = useState([])
-  const [ordersMeta, setOrdersMeta] = useState({
-    current_page: 1,
-    last_page: 1,
-    total: 0,
-  })
-  const [isOrdersLoading, setIsOrdersLoading] = useState(Boolean(token))
-  const [ordersError, setOrdersError] = useState('')
-  const [reloadOrdersKey, setReloadOrdersKey] = useState(0)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [savedAddresses, setSavedAddresses] = useState(() =>
     getSavedAddresses(user?.id || 'guest'),
@@ -273,50 +265,32 @@ export default function ProfilePage({
       'Dashboard pengguna Aromatic berisi ringkasan akun, riwayat pesanan, daftar favorit, dan keranjang belanja Anda.',
   })
 
-  useEffect(() => {
-    if (!token) return undefined
+  // Mengambil riwayat pesanan user menggunakan React Query hanya saat user login
+  const {
+    data: ordersPayload,
+    error: ordersQueryError,
+    isError: isOrdersError,
+    isLoading: isOrdersLoading,
+    refetch: refetchOrders,
+  } = useQuery({
+    queryKey: ['orders', user?.id, orderPage],
+    queryFn: () => getOrders(orderPage),
+    enabled: Boolean(isAuthenticated && token),
+  })
 
-    const controller = new AbortController()
-
-    Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return
-      setIsOrdersLoading(true)
-      setOrdersError('')
-
-      try {
-        const payload = await getUserOrders(token, orderPage, controller.signal)
-        if (!controller.signal.aborted) {
-          const list = Array.isArray(payload.data) ? payload.data : []
-          setOrders(list)
-          setOrdersMeta({
-            current_page: payload.meta?.current_page ?? orderPage,
-            last_page: payload.meta?.last_page ?? 1,
-            total: payload.meta?.total ?? list.length,
-          })
-          if (list.length > 0) {
-            setExpandedOrderId((prev) => prev ?? list[0].id)
-          }
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setOrdersError(error.message)
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsOrdersLoading(false)
-        }
-      }
-    })
-
-    return () => controller.abort()
-  }, [orderPage, reloadOrdersKey, token])
-
-  const wishlistedProducts = useMemo(() => {
-    const pool = catalogProducts.length > 0 ? catalogProducts : FALLBACK_PRODUCTS
-    const matched = pool.filter((item) => wishlistIds.includes(item.id))
-    if (matched.length > 0 || catalogProducts.length === 0) return matched
-    return FALLBACK_PRODUCTS.filter((item) => wishlistIds.includes(item.id))
-  }, [catalogProducts, wishlistIds])
+  const orders = useMemo(
+    () => (Array.isArray(ordersPayload?.data) ? ordersPayload.data : []),
+    [ordersPayload],
+  )
+  const ordersMeta = {
+    current_page: ordersPayload?.meta?.current_page ?? orderPage,
+    last_page: ordersPayload?.meta?.last_page ?? 1,
+    total: ordersPayload?.meta?.total ?? orders.length,
+  }
+  const ordersError = isOrdersError
+    ? getApiErrorMessage(ordersQueryError, 'Gagal memuat riwayat pesanan.')
+    : ''
+  const effectiveExpandedOrderId = expandedOrderId ?? orders[0]?.id ?? null
 
   const totalSpent = useMemo(
     () =>
@@ -502,7 +476,7 @@ export default function ProfilePage({
       {/* Summary Stat Cards */}
       <section
         aria-label="Statistik akun pengguna"
-        className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
       >
         <button
           className="rounded-2xl border border-[#efeaf5] bg-white p-4 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-all hover:border-[#d5c5eb] hover:bg-[#fcfbfe]"
@@ -543,27 +517,6 @@ export default function ProfilePage({
             Akumulasi pesanan valid
           </span>
         </div>
-
-        <button
-          className="rounded-2xl border border-[#efeaf5] bg-white p-4 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-all hover:border-[#d5c5eb] hover:bg-[#fcfbfe]"
-          onClick={() => setActiveDashboardTab('wishlist')}
-          type="button"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold tracking-wider text-[#7c7488] uppercase">
-              Parfum Favorit
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#f3edf9] text-[#633e9e]">
-              <Icon filled name="heart" size={16} />
-            </span>
-          </div>
-          <strong className="mt-2.5 block text-2xl font-extrabold tabular-nums text-[#181322]">
-            {wishlistedProducts.length}
-          </strong>
-          <span className="mt-0.5 block text-[11px] text-[#6e677a]">
-            Tersimpan di daftar favorit
-          </span>
-        </button>
 
         <button
           className="rounded-2xl border border-[#efeaf5] bg-white p-4 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-all hover:border-[#d5c5eb] hover:bg-[#fcfbfe]"
@@ -619,15 +572,6 @@ export default function ProfilePage({
                   {totalOrdersCount}
                 </span>
               )}
-              {tab.id === 'wishlist' && wishlistedProducts.length > 0 && (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-white text-[#633e9e]'
-                  }`}
-                >
-                  {wishlistedProducts.length}
-                </span>
-              )}
             </button>
           )
         })}
@@ -669,7 +613,7 @@ export default function ProfilePage({
                   <p>{ordersError}</p>
                   <button
                     className="mt-3 rounded-full bg-[#6b43a8] px-4 py-2 text-xs font-bold text-white"
-                    onClick={() => setReloadOrdersKey((k) => k + 1)}
+                    onClick={() => refetchOrders()}
                     type="button"
                   >
                     Muat Ulang
@@ -690,7 +634,7 @@ export default function ProfilePage({
               ) : (
                 orders.slice(0, 3).map((order) => (
                   <OrderCard
-                    isExpanded={expandedOrderId === order.id}
+                    isExpanded={effectiveExpandedOrderId === order.id}
                     key={order.id}
                     onToggle={() =>
                       setExpandedOrderId((prev) =>
@@ -704,7 +648,7 @@ export default function ProfilePage({
             </div>
           </section>
 
-          {/* Right Column: Account Info & Wishlist Preview */}
+          {/* Right Column: Account Info */}
           <div className="space-y-6">
             <section className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-4 sm:p-5">
               <div className="flex items-center justify-between border-b border-[#efeaf5] pb-3">
@@ -737,41 +681,6 @@ export default function ProfilePage({
                   </dd>
                 </div>
               </dl>
-            </section>
-
-            <section className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-4 sm:p-5">
-              <div className="flex items-center justify-between border-b border-[#efeaf5] pb-3">
-                <h2 className="text-sm font-extrabold tracking-wider text-[#181322] uppercase">
-                  Favorit Anda
-                </h2>
-                <button
-                  className="text-xs font-bold text-[#633e9e] uppercase hover:underline"
-                  onClick={() => setActiveDashboardTab('wishlist')}
-                  type="button"
-                >
-                  Lihat Semua
-                </button>
-              </div>
-
-              {wishlistedProducts.length === 0 ? (
-                <p className="mt-4 text-xs text-[#6e677a]">
-                  Belum ada parfum favorit yang disimpan.
-                </p>
-              ) : (
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  {wishlistedProducts.slice(0, 2).map((product) => (
-                    <ProductCard
-                      isCompared={compareIds.includes(product.id)}
-                      isWishlisted
-                      key={product.id}
-                      onOpen={onProductOpen}
-                      onToggleCompare={onToggleCompare}
-                      onToggleWishlist={onToggleWishlist}
-                      product={product}
-                    />
-                  ))}
-                </div>
-              )}
             </section>
           </div>
         </div>
@@ -807,7 +716,7 @@ export default function ProfilePage({
 
             <button
               className="text-xs font-bold text-[#633e9e] hover:underline"
-              onClick={() => setReloadOrdersKey((k) => k + 1)}
+              onClick={() => refetchOrders()}
               type="button"
             >
               Segarkan Pesanan
@@ -828,7 +737,7 @@ export default function ProfilePage({
               <p>Riwayat pesanan belum dapat dimuat: {ordersError}</p>
               <button
                 className="mt-4 rounded-full bg-[#6b43a8] px-5 py-2 text-xs font-bold text-white"
-                onClick={() => setReloadOrdersKey((k) => k + 1)}
+                onClick={() => refetchOrders()}
                 type="button"
               >
                 Coba Lagi
@@ -871,7 +780,7 @@ export default function ProfilePage({
             <div className="space-y-3">
               {filteredOrders.map((order) => (
                 <OrderCard
-                  isExpanded={expandedOrderId === order.id}
+                  isExpanded={effectiveExpandedOrderId === order.id}
                   key={order.id}
                   onToggle={() =>
                     setExpandedOrderId((prev) =>
@@ -909,46 +818,6 @@ export default function ProfilePage({
               >
                 Berikutnya
               </button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Tab Content: Favorit */}
-      {activeDashboardTab === 'wishlist' && (
-        <section className="space-y-4">
-          {wishlistedProducts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#dfd3ef] bg-[#fcfbfe] px-6 py-12 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
-                <Icon name="heart" size={20} />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-[#181322]">
-                Daftar favorit masih kosong
-              </h3>
-              <p className="mt-1 text-xs text-[#6e677a]">
-                Ketuk ikon hati pada parfum di katalog untuk menyimpannya di sini.
-              </p>
-              <button
-                className="mt-5 rounded-full bg-[#6b43a8] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase"
-                onClick={onBack}
-                type="button"
-              >
-                Jelajahi Katalog
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-              {wishlistedProducts.map((product) => (
-                <ProductCard
-                  isCompared={compareIds.includes(product.id)}
-                  isWishlisted
-                  key={product.id}
-                  onOpen={onProductOpen}
-                  onToggleCompare={onToggleCompare}
-                  onToggleWishlist={onToggleWishlist}
-                  product={product}
-                />
-              ))}
             </div>
           )}
         </section>

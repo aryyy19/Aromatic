@@ -1,4 +1,4 @@
-import Icon from '../common/Icon'
+import Icon from '../shared/Icon'
 
 export default function HeroBanner({ featuredProduct, onShopNow }) {
   return (
@@ -27,7 +27,7 @@ export default function HeroBanner({ featuredProduct, onShopNow }) {
             <span className="block">Untuk Setiap Suasana</span>
           </h2>
           <button
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-[11px] font-bold tracking-wider text-white uppercase shadow-sm transition-transform hover:bg-[#2a213b] active:scale-[0.98] sm:mt-6 sm:px-6 sm:py-3 sm:text-xs"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-[11px] font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#2a213b] sm:mt-6 sm:px-6 sm:py-3 sm:text-xs"
             onClick={() => onShopNow(featuredProduct)}
             type="button"
           >

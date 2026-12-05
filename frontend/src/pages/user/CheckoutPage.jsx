@@ -1,8 +1,18 @@
 import { useMemo, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import formatPrice from '../../components/common/formatPrice'
-import ProductImage from '../../components/catalog/ProductImage'
-import { enrichProduct } from '../../context/catalogData'
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import Icon from '../../components/shared/Icon'
+import formatPrice from '../../components/shared/formatPrice'
+import {
+  formatPaymentMethod,
+  PAYMENT_OPTIONS,
+} from '../../components/shared/paymentMethod'
+import ProductImage from '../../components/user/ProductImage'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useAuth } from '../../utils/AuthContext'
+import { useCart } from '../../utils/CartContext'
+import { useOrders } from '../../utils/OrderContext'
+import { enrichProduct } from '../../utils/catalogData'
 import {
   deleteSavedAddress,
   formatShippingAddressText,
@@ -13,24 +23,6 @@ import useDocumentSeo from '../../utils/useDocumentSeo'
 
 const INPUT_CLASS =
   'mt-1.5 h-11 w-full rounded-xl border border-[#e3d9ef] bg-[#fcfbfe] px-3.5 text-sm text-[#181322] placeholder-[#9b92ab] outline-none transition-colors focus:border-[#633e9e] focus:bg-white'
-
-const PAYMENT_OPTIONS = [
-  {
-    id: 'QRIS',
-    label: 'QRIS',
-    description: 'Scan QR dari e-wallet atau m-banking',
-  },
-  {
-    id: 'Transfer Bank',
-    label: 'Transfer Bank',
-    description: 'Verifikasi manual via rekening toko',
-  },
-  {
-    id: 'COD',
-    label: 'Bayar di Tempat (COD)',
-    description: 'Bayar tunai saat kurir tiba',
-  },
-]
 
 const SHIPPING_OPTIONS = [
   {
@@ -74,19 +66,32 @@ function buildInitialForm(savedAddresses, user) {
   }
 }
 
-export default function CheckoutPage({
-  cart = [],
-  checkoutMode,
-  directItem,
-  isAuthenticated,
-  onBack,
-  onCheckout,
-  onClearDirectItem,
-  onGoToDashboard,
-  onLogin,
-  onUpdateDirectQuantity,
-  user,
-}) {
+export default function CheckoutPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const {
+    clearDirectItem: onClearDirectItem,
+    directCheckoutItem: directItem,
+    openProductPage,
+    updateDirectQuantity: onUpdateDirectQuantity,
+  } = useOutletContext()
+  const { isAuthenticated, user } = useAuth()
+  const { cart } = useCart()
+  const { checkout: onCheckout } = useOrders()
+
+  const checkoutMode = searchParams.get('mode') === 'direct' ? 'direct' : 'cart'
+  const onBack = () => {
+    if (checkoutMode === 'direct' && directItem?.product) {
+      openProductPage(directItem.product)
+    } else {
+      navigate('/')
+    }
+  }
+  const onGoToDashboard = () => navigate('/profile')
+  const onLogin = () => {
+    const target = checkoutMode === 'direct' ? '/checkout?mode=direct' : '/checkout'
+    navigate(`/login?redirect=${encodeURIComponent(target)}`)
+  }
   const userId = user?.id || 'guest'
   const [savedAddresses, setSavedAddresses] = useState(() =>
     getSavedAddresses(userId),
@@ -96,7 +101,7 @@ export default function CheckoutPage({
   )
   const [shouldSaveAddress, setShouldSaveAddress] = useState(true)
   const [shippingMethod, setShippingMethod] = useState('reguler')
-  const [paymentMethod, setPaymentMethod] = useState('QRIS')
+  const [paymentMethod, setPaymentMethod] = useState('qris')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [createdOrder, setCreatedOrder] = useState(null)
@@ -225,8 +230,11 @@ export default function CheckoutPage({
         onClearDirectItem()
       }
       setCreatedOrder(order)
+      toast.success('Pesanan berhasil dibuat!')
     } catch (error) {
-      setErrorMessage(error.message || 'Gagal memproses checkout.')
+      const message = getApiErrorMessage(error, 'Gagal memproses checkout.')
+      setErrorMessage(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -248,7 +256,7 @@ export default function CheckoutPage({
           </p>
         </div>
 
-        {createdOrder.payment_method === 'QRIS' && (
+        {createdOrder.payment_method === 'qris' && (
           <div className="rounded-2xl border border-dashed border-[#d6c4ee] bg-[#faf7fd] px-5 py-7 text-center">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#633e9e]">
               <Icon name="qrCode" size={28} />
@@ -262,6 +270,20 @@ export default function CheckoutPage({
           </div>
         )}
 
+        {createdOrder.payment_method === 'transfer_bank' && (
+          <div className="rounded-2xl border border-dashed border-[#d6c4ee] bg-[#faf7fd] px-5 py-7 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#633e9e]">
+              <Icon name="package" size={26} />
+            </span>
+            <h2 className="mt-3 text-base font-bold text-[#181322]">
+              Pembayaran Transfer Bank
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#6e677a] sm:text-sm">
+              Silakan lakukan transfer sesuai nominal total ke rekening toko. Admin akan memverifikasi pembayaran Anda di dashboard.
+            </p>
+          </div>
+        )}
+
         <dl className="space-y-3 rounded-2xl border border-[#efeaf5] bg-white p-5 text-xs sm:text-sm">
           <div className="flex justify-between gap-4">
             <dt className="text-[#6e677a]">Status Pesanan</dt>
@@ -271,7 +293,9 @@ export default function CheckoutPage({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-[#6e677a]">Metode Pembayaran</dt>
-            <dd className="font-bold text-[#181322]">{createdOrder.payment_method}</dd>
+            <dd className="font-bold text-[#181322]">
+              {formatPaymentMethod(createdOrder.payment_method)}
+            </dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-[#6e677a]">Alamat Pengiriman</dt>
@@ -638,8 +662,9 @@ export default function CheckoutPage({
                       checked={paymentMethod === option.id}
                       className="mt-0.5 accent-[#633e9e]"
                       name="paymentMethod"
-                      onChange={() => setPaymentMethod(option.id)}
+                      onChange={(event) => setPaymentMethod(event.target.value)}
                       type="radio"
+                      value={option.id}
                     />
                     <span>
                       <strong className="block text-[#181322]">

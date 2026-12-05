@@ -1,5 +1,5 @@
-import Icon from '../common/Icon'
-import { DEFAULT_CATEGORIES } from '../../context/catalogData'
+import Icon from '../shared/Icon'
+import { DEFAULT_CATEGORIES } from '../../utils/catalogData'
 
 export default function SearchToolbar({
   apiCategories = [],

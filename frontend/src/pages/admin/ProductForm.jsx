@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import Icon from '../../components/common/Icon'
+import toast from 'react-hot-toast'
+import Icon from '../../components/shared/Icon'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useCategories } from '../../utils/CategoryContext'
+import { useProducts } from '../../utils/ProductContext'
 import {
   inputClass,
   primaryButtonClass,
@@ -7,20 +11,36 @@ import {
 } from '../../components/admin/AdminShared'
 
 export default function ProductForm({
-  categories,
-  isSaving,
   onClose,
-  onSave,
+  onSuccess,
   product,
 }) {
-  const [isActive, setIsActive] = useState(product?.is_active ?? true)
-  const [mainImageFile, setMainImageFile] = useState(null)
+  const { adminCategories: categories } = useCategories()
+  const { addProduct, updateProduct } = useProducts()
+
+  // State formData sederhana sesuai pola modul BAB IV
+  const [formData, setFormData] = useState({
+    name: product?.name || '',
+    brand: product?.brand || '',
+    category_id: product?.category_id ? String(product.category_id) : '',
+    target_gender: product?.target_gender || 'unisex',
+    fragrance_type: product?.fragrance_type || '',
+    volume_ml: product?.volume_ml ?? '',
+    price: product?.price ?? '',
+    stock: product?.stock ?? 0,
+    description: product?.description || '',
+    is_active: product?.is_active ?? true,
+    image: null,
+  })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
   const [mainImagePreview, setMainImagePreview] = useState('')
   const [retainedGallery, setRetainedGallery] = useState(() =>
     Array.isArray(product?.gallery) ? product.gallery : [],
   )
   const [newGalleryItems, setNewGalleryItems] = useState([])
-  const [error, setError] = useState('')
 
   useEffect(() => {
     return () => {
@@ -31,13 +51,24 @@ export default function ProductForm({
     }
   }, [mainImagePreview, newGalleryItems])
 
-  function handleMainImageChange(event) {
-    const file = event.target.files?.[0] || null
-    if (mainImagePreview) {
-      URL.revokeObjectURL(mainImagePreview)
+  // Menangani perubahan input teks, select, checkbox, dan file gambar utama
+  function handleChange(event) {
+    const { name, type, value, checked, files } = event.target
+
+    if (name === 'image') {
+      const file = files?.[0] || null
+      if (mainImagePreview) {
+        URL.revokeObjectURL(mainImagePreview)
+      }
+      setMainImagePreview(file ? URL.createObjectURL(file) : '')
+      setFormData((prev) => ({ ...prev, image: file }))
+      return
     }
-    setMainImageFile(file)
-    setMainImagePreview(file ? URL.createObjectURL(file) : '')
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }))
   }
 
   function handleGalleryFilesChange(event) {
@@ -70,23 +101,63 @@ export default function ProductForm({
     })
   }
 
+  // Mengirim FormData ke API dan menangani validasi Laravel (422)
   async function handleSubmit(event) {
     event.preventDefault()
-    setError('')
-    const formData = new FormData(event.currentTarget)
-    const fields = Object.fromEntries(formData.entries())
-    delete fields.image
-    delete fields.gallery_images
-    fields.is_active = isActive ? '1' : '0'
+    setErrors({})
+    setFormError('')
+    setIsSaving(true)
+
+    const payload = new FormData()
+    payload.append('name', formData.name)
+    payload.append('brand', formData.brand)
+    payload.append('category_id', formData.category_id)
+    payload.append('target_gender', formData.target_gender)
+    payload.append('fragrance_type', formData.fragrance_type)
+    payload.append('volume_ml', formData.volume_ml ?? '')
+    payload.append('price', formData.price)
+    payload.append('stock', formData.stock)
+    payload.append('description', formData.description)
+    payload.append('is_active', formData.is_active ? '1' : '0')
+
+    // Hanya kirim field image jika user memilih file baru
+    if (formData.image instanceof File) {
+      payload.append('image', formData.image)
+    }
+
+    if (product) {
+      payload.append('sync_gallery', '1')
+      retainedGallery.forEach((item) => {
+        payload.append('retained_gallery[]', item)
+      })
+    }
+
+    newGalleryItems.forEach((item) => {
+      payload.append('gallery_images[]', item.file)
+    })
 
     try {
-      await onSave(fields, mainImageFile, {
-        galleryFiles: newGalleryItems.map((item) => item.file),
-        retainedGallery,
-        syncGallery: Boolean(product),
-      })
-    } catch (saveError) {
-      setError(saveError.message)
+      if (product) {
+        await updateProduct(product.id, payload)
+        toast.success('Produk berhasil diperbarui!')
+      } else {
+        await addProduct(payload)
+        toast.success('Produk berhasil disimpan!')
+      }
+
+      if (onSuccess) onSuccess(Boolean(product))
+      onClose()
+    } catch (error) {
+      if (error?.response?.status === 422) {
+        setErrors(error.response.data.errors || {})
+        toast.error('Periksa kembali data yang dimasukkan.')
+      } else {
+        const message = getApiErrorMessage(error, 'Gagal menyimpan produk.')
+        setFormError(message)
+        toast.error(message)
+      }
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -128,12 +199,12 @@ export default function ProductForm({
           </button>
         </div>
 
-        {error && (
+        {formError && (
           <p
             className="mb-5 rounded-lg border border-[#f1c4cd] bg-[#fdf2f4] px-4 py-3 text-sm text-[#b42c47]"
             role="alert"
           >
-            {error}
+            {formError}
           </p>
         )}
 
@@ -141,30 +212,39 @@ export default function ProductForm({
           <label className="text-sm text-[#181322]">
             Nama produk
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.name || ''}
+              className={`${inputClass} mt-2 ${errors.name ? 'border-[#d64560]' : ''}`}
               maxLength={150}
               name="name"
+              onChange={handleChange}
               required
+              value={formData.name}
             />
+            {errors.name?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">{errors.name[0]}</span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Brand
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.brand || ''}
+              className={`${inputClass} mt-2 ${errors.brand ? 'border-[#d64560]' : ''}`}
               maxLength={100}
               name="brand"
+              onChange={handleChange}
               required
+              value={formData.brand}
             />
+            {errors.brand?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">{errors.brand[0]}</span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Kategori
             <select
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.category_id || ''}
+              className={`${inputClass} mt-2 ${errors.category_id ? 'border-[#d64560]' : ''}`}
               name="category_id"
+              onChange={handleChange}
               required
+              value={formData.category_id}
             >
               <option disabled value="">
                 Pilih kategori
@@ -175,72 +255,111 @@ export default function ProductForm({
                 </option>
               ))}
             </select>
+            {errors.category_id?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">
+                {errors.category_id[0]}
+              </span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Target pengguna
             <select
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.target_gender || 'unisex'}
+              className={`${inputClass} mt-2 ${errors.target_gender ? 'border-[#d64560]' : ''}`}
               name="target_gender"
+              onChange={handleChange}
               required
+              value={formData.target_gender}
             >
               <option value="male">Pria</option>
               <option value="female">Wanita</option>
               <option value="unisex">Unisex</option>
             </select>
+            {errors.target_gender?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">
+                {errors.target_gender[0]}
+              </span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Karakter aroma
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.fragrance_type || ''}
+              className={`${inputClass} mt-2 ${errors.fragrance_type ? 'border-[#d64560]' : ''}`}
               maxLength={100}
               name="fragrance_type"
+              onChange={handleChange}
               required
+              value={formData.fragrance_type}
             />
+            {errors.fragrance_type?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">
+                {errors.fragrance_type[0]}
+              </span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Volume (ml)
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.volume_ml || ''}
+              className={`${inputClass} mt-2 ${errors.volume_ml ? 'border-[#d64560]' : ''}`}
               min="1"
               name="volume_ml"
+              onChange={handleChange}
               type="number"
+              value={formData.volume_ml}
             />
+            {errors.volume_ml?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">
+                {errors.volume_ml[0]}
+              </span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Harga (Rp)
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.price || ''}
+              className={`${inputClass} mt-2 ${errors.price ? 'border-[#d64560]' : ''}`}
               min="0"
               name="price"
+              onChange={handleChange}
               required
               step="1"
               type="number"
+              value={formData.price}
             />
+            {errors.price?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">{errors.price[0]}</span>
+            )}
           </label>
           <label className="text-sm text-[#181322]">
             Stok
             <input
-              className={`${inputClass} mt-2`}
-              defaultValue={product?.stock ?? 0}
+              className={`${inputClass} mt-2 ${errors.stock ? 'border-[#d64560]' : ''}`}
               min="0"
               name="stock"
+              onChange={handleChange}
               required
               step="1"
               type="number"
+              value={formData.stock}
             />
+            {errors.stock?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">{errors.stock[0]}</span>
+            )}
           </label>
           <label className="text-sm text-[#181322] sm:col-span-2">
             Deskripsi
             <textarea
-              className="mt-2 min-h-24 w-full rounded-lg border border-[#eae2f3] bg-white px-3 py-3 text-sm text-[#181322] outline-none transition-colors focus:border-[#633e9e]"
-              defaultValue={product?.description || ''}
+              className={`mt-2 min-h-24 w-full rounded-lg border bg-white px-3 py-3 text-sm text-[#181322] outline-none transition-colors focus:border-[#633e9e] ${
+                errors.description ? 'border-[#d64560]' : 'border-[#eae2f3]'
+              }`}
               name="description"
+              onChange={handleChange}
               required
+              value={formData.description}
             />
+            {errors.description?.[0] && (
+              <span className="mt-1 block text-xs text-[#b42c47]">
+                {errors.description[0]}
+              </span>
+            )}
           </label>
 
           {/* Main Photo Upload */}
@@ -269,12 +388,15 @@ export default function ProductForm({
                   className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:font-semibold file:text-[#633e9e]"
                   id="product-image"
                   name="image"
-                  onChange={handleMainImageChange}
+                  onChange={handleChange}
                   type="file"
                 />
                 <p className="mb-0 mt-1 text-xs text-[#6e677a]">
                   JPG, PNG, atau WEBP, maksimal 2 MB. Digunakan sebagai gambar sampul utama.
                 </p>
+                {errors.image?.[0] && (
+                  <p className="mb-0 mt-1 text-xs text-[#b42c47]">{errors.image[0]}</p>
+                )}
               </div>
             </div>
           </div>
@@ -356,14 +478,20 @@ export default function ProductForm({
               <p className="mb-0 mt-1.5 text-xs text-[#6e677a]">
                 Pilih satu atau beberapa foto sekaligus untuk melengkapi galeri produk.
               </p>
+              {errors.gallery_images?.[0] && (
+                <p className="mb-0 mt-1 text-xs text-[#b42c47]">
+                  {errors.gallery_images[0]}
+                </p>
+              )}
             </div>
           </div>
 
           <label className="flex min-h-11 items-center gap-3 text-sm text-[#181322] sm:col-span-2">
             <input
-              checked={isActive}
+              checked={formData.is_active}
               className="h-4 w-4 accent-[#633e9e]"
-              onChange={(event) => setIsActive(event.target.checked)}
+              name="is_active"
+              onChange={handleChange}
               type="checkbox"
             />
             Tampilkan produk di katalog

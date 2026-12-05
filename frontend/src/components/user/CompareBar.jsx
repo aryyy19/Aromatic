@@ -1,4 +1,4 @@
-import Icon from '../common/Icon'
+import Icon from '../shared/Icon'
 import ProductImage from './ProductImage'
 
 export default function CompareBar({

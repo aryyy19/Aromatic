@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import Icon from './Icon'
-import ProductImage from '../catalog/ProductImage'
-import formatPrice from './formatPrice'
+import Icon from '../shared/Icon'
+import ProductImage from './ProductImage'
+import formatPrice from '../shared/formatPrice'
 
 function CartNotice({ children, tone = 'error' }) {
   const styles =

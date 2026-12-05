@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import formatPrice from '../../components/common/formatPrice'
-import { getAdminStats } from '../../api/adminApi'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+import Icon from '../../components/shared/Icon'
+import formatPrice from '../../components/shared/formatPrice'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useOrders } from '../../utils/OrderContext'
 import {
   AlertMessage,
   LoadingState,
@@ -28,45 +30,24 @@ const STATUS_META = [
   { key: 'cancelled', label: 'Dibatalkan', bar: 'bg-[#c93b55]', pill: 'bg-[#fdf2f4] text-[#b42c47]' },
 ]
 
-export default function AdminOverview({
-  onAddProduct,
-  onNavigate,
-  token,
-}) {
-  const [stats, setStats] = useState(null)
-  const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-  const [reloadKey, setReloadKey] = useState(0)
+export default function AdminOverview() {
+  const navigate = useNavigate()
+  const { getAdminStats } = useOrders()
 
-  const loadStats = useCallback(
-    async (signal) => {
-      try {
-        const response = await getAdminStats(token, signal)
-        if (!signal.aborted) {
-          setStats(response.data)
-        }
-      } catch (requestError) {
-        if (!signal.aborted && requestError.name !== 'AbortError') {
-          setError(requestError.message)
-        }
-      } finally {
-        if (!signal.aborted) {
-          setIsLoading(false)
-        }
-      }
-    },
-    [token],
-  )
+  // Mengambil ringkasan statistik toko menggunakan React Query
+  const {
+    data: stats = null,
+    error: queryError,
+    isError,
+    isFetching,
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: getAdminStats,
+  })
 
-  useEffect(() => {
-    const controller = new AbortController()
-    Promise.resolve().then(() => {
-      if (!controller.signal.aborted) {
-        return loadStats(controller.signal)
-      }
-    })
-    return () => controller.abort()
-  }, [loadStats, reloadKey])
+  const error = isError ? getApiErrorMessage(queryError, 'Gagal memuat statistik.') : ''
 
   const maxDailyRevenue = Math.max(
     1,
@@ -80,19 +61,15 @@ export default function AdminOverview({
           <div className="flex flex-wrap gap-2">
             <button
               className={secondaryButtonClass}
-              disabled={isLoading}
-              onClick={() => {
-                setIsLoading(true)
-                setError('')
-                setReloadKey((k) => k + 1)
-              }}
+              disabled={isFetching}
+              onClick={() => refetch()}
               type="button"
             >
-              {isLoading ? 'Memuat…' : 'Muat ulang'}
+              {isFetching ? 'Memuat…' : 'Muat ulang'}
             </button>
             <button
               className={primaryButtonClass}
-              onClick={onAddProduct}
+              onClick={() => navigate('/admin/products?add=1')}
               type="button"
             >
               <Icon name="plus" size={16} />
@@ -105,13 +82,7 @@ export default function AdminOverview({
       />
 
       {error && (
-        <AlertMessage
-          onRetry={() => {
-            setIsLoading(true)
-            setError('')
-            setReloadKey((key) => key + 1)
-          }}
-        >
+        <AlertMessage onRetry={() => refetch()}>
           {error}
         </AlertMessage>
       )}
@@ -147,7 +118,7 @@ export default function AdminOverview({
 
             <button
               className="rounded-2xl border border-[#eae2f3] bg-white p-5 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-colors hover:border-[#d5c5eb]"
-              onClick={() => onNavigate('orders')}
+              onClick={() => navigate('/admin/orders')}
               type="button"
             >
               <div className="flex items-center justify-between">
@@ -171,7 +142,7 @@ export default function AdminOverview({
 
             <button
               className="rounded-2xl border border-[#eae2f3] bg-white p-5 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-colors hover:border-[#d5c5eb]"
-              onClick={() => onNavigate('products')}
+              onClick={() => navigate('/admin/products')}
               type="button"
             >
               <div className="flex items-center justify-between">
@@ -199,7 +170,7 @@ export default function AdminOverview({
 
             <button
               className="rounded-2xl border border-[#eae2f3] bg-white p-5 text-left shadow-[0_4px_14px_rgba(24,19,34,0.03)] transition-colors hover:border-[#d5c5eb]"
-              onClick={() => onNavigate('categories')}
+              onClick={() => navigate('/admin/categories')}
               type="button"
             >
               <div className="flex items-center justify-between">
@@ -321,7 +292,7 @@ export default function AdminOverview({
                 </div>
                 <button
                   className="text-xs font-bold text-[#633e9e] hover:underline"
-                  onClick={() => onNavigate('products')}
+                  onClick={() => navigate('/admin/products')}
                   type="button"
                 >
                   Semua produk
@@ -383,7 +354,7 @@ export default function AdminOverview({
                 </div>
                 <button
                   className="text-xs font-bold text-[#633e9e] hover:underline"
-                  onClick={() => onNavigate('products')}
+                  onClick={() => navigate('/admin/products')}
                   type="button"
                 >
                   Kelola stok
@@ -450,14 +421,14 @@ export default function AdminOverview({
               <div className="flex gap-2">
                 <button
                   className={secondaryButtonClass}
-                  onClick={() => onNavigate('gallery')}
+                  onClick={() => navigate('/admin/gallery')}
                   type="button"
                 >
                   Galeri produk
                 </button>
                 <button
                   className={secondaryButtonClass}
-                  onClick={() => onNavigate('orders')}
+                  onClick={() => navigate('/admin/orders')}
                   type="button"
                 >
                   Kelola pesanan

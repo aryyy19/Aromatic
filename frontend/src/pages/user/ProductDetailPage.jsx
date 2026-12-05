@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import formatPrice from '../../components/common/formatPrice'
-import NoteIllustration from '../../components/catalog/NoteIllustration'
-import ProductCard from '../../components/catalog/ProductCard'
-import { getProductByIdentifier } from '../../api/catalogApi'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import Icon from '../../components/shared/Icon'
+import formatPrice from '../../components/shared/formatPrice'
+import NoteIllustration from '../../components/user/NoteIllustration'
+import ProductCard from '../../components/user/ProductCard'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useProducts } from '../../utils/ProductContext'
+import { useCart } from '../../utils/CartContext'
 import {
   enrichProduct,
   FALLBACK_PRODUCTS,
   getGenderLabel,
-} from '../../context/catalogData'
+} from '../../utils/catalogData'
 import useDocumentSeo from '../../utils/useDocumentSeo'
 
 function ProductDetailSkeleton() {
@@ -67,16 +71,13 @@ function ProductNotFound({ fetchError, onBack }) {
 function ProductDetailContent({
   compareIds = [],
   isCompared = false,
-  isWishlisted,
   onAddToCart,
   onBack,
   onBuyNow,
   onProductOpen,
   onToggleCompare,
-  onToggleWishlist,
   product,
   relatedProducts,
-  wishlistIds,
 }) {
   const [slideIndex, setSlideIndex] = useState(0)
   const [isSubmittingAction, setIsSubmittingAction] = useState(false)
@@ -176,7 +177,7 @@ function ProductDetailContent({
 
   return (
     <div className="pb-24 md:pb-2">
-      {/* Top Bar: Back & Wishlist */}
+      {/* Top Bar: Back & Compare */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <button
@@ -232,20 +233,6 @@ function ProductDetailContent({
               </span>
             </button>
           )}
-
-          <button
-            aria-label={isWishlisted ? 'Hapus dari favorit' : 'Tambah ke favorit'}
-            aria-pressed={isWishlisted}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
-              isWishlisted
-                ? 'bg-[#f4effa] text-[#633e9e]'
-                : 'bg-[#faf7fd] text-[#181322] hover:bg-[#f4effa]'
-            }`}
-            onClick={() => onToggleWishlist(product.id)}
-            type="button"
-          >
-            <Icon filled={isWishlisted} name="heart" size={20} />
-          </button>
         </div>
       </div>
 
@@ -483,11 +470,11 @@ function ProductDetailContent({
             {relatedProducts.map((item) => (
               <ProductCard
                 isCompared={compareIds.includes(item.id)}
-                isWishlisted={wishlistIds.includes(item.id)}
                 key={item.id}
+                onAddToCart={onAddToCart}
+                onBuyNow={onBuyNow}
                 onOpen={onProductOpen}
                 onToggleCompare={onToggleCompare}
-                onToggleWishlist={onToggleWishlist}
                 product={item}
               />
             ))}
@@ -498,18 +485,19 @@ function ProductDetailContent({
   )
 }
 
-export default function ProductDetailPage({
-  catalogProducts,
-  compareIds = [],
-  onAddToCart,
-  onBack,
-  onBuyNow,
-  onProductOpen,
-  onToggleCompare,
-  onToggleWishlist,
-  productIdentifier,
-  wishlistIds,
-}) {
+export default function ProductDetailPage() {
+  const { identifier } = useParams()
+  const navigate = useNavigate()
+  const { addToCart, buyNow, openProductPage } = useOutletContext()
+  const { getProductBySlug, products: catalogProducts } = useProducts()
+  const {
+    compareProducts,
+    toggleCompare,
+  } = useCart()
+
+  const productIdentifier = identifier ? decodeURIComponent(identifier) : ''
+  const compareIds = compareProducts.map((item) => item.id)
+
   const cachedProduct = useMemo(() => {
     const matchInCatalog = catalogProducts.find(
       (item) =>
@@ -527,56 +515,32 @@ export default function ProductDetailPage({
     )
   }, [catalogProducts, productIdentifier])
 
-  const [fetchedState, setFetchedState] = useState({
-    identifier: '',
-    product: null,
-    error: '',
+  // Mengambil detail produk dari API berdasarkan slug/ID menggunakan React Query
+  const {
+    data: fetchedProduct = null,
+    error: queryError,
+    isError,
+    isLoading,
+  } = useQuery({
+    queryKey: ['product', productIdentifier],
+    queryFn: async () => {
+      const apiProduct = await getProductBySlug(productIdentifier)
+      return enrichProduct(apiProduct)
+    },
+    enabled: Boolean(productIdentifier) && !cachedProduct,
   })
 
-  useEffect(() => {
-    if (cachedProduct || !productIdentifier) return undefined
+  const resolvedProduct = cachedProduct || fetchedProduct
+  const fetchError = isError
+    ? getApiErrorMessage(queryError, 'Gagal memuat detail parfum.')
+    : ''
 
-    const controller = new AbortController()
-
-    getProductByIdentifier(productIdentifier, controller.signal)
-      .then((apiProduct) => {
-        if (!controller.signal.aborted) {
-          setFetchedState({
-            identifier: productIdentifier,
-            product: enrichProduct(apiProduct),
-            error: '',
-          })
-        }
-      })
-      .catch((requestError) => {
-        if (!controller.signal.aborted) {
-          setFetchedState({
-            identifier: productIdentifier,
-            product: null,
-            error: requestError.message,
-          })
-        }
-      })
-
-    return () => controller.abort()
-  }, [cachedProduct, productIdentifier])
-
-  const resolvedProduct =
-    cachedProduct ||
-    (fetchedState.identifier === productIdentifier ? fetchedState.product : null)
-  const isFetching =
-    !cachedProduct && fetchedState.identifier !== productIdentifier
-  const fetchError =
-    !cachedProduct && fetchedState.identifier === productIdentifier
-      ? fetchedState.error
-      : ''
-
-  if (isFetching) {
+  if (!cachedProduct && isLoading) {
     return <ProductDetailSkeleton />
   }
 
   if (!resolvedProduct) {
-    return <ProductNotFound fetchError={fetchError} onBack={onBack} />
+    return <ProductNotFound fetchError={fetchError} onBack={() => navigate('/')} />
   }
 
   const relatedPool =
@@ -591,12 +555,12 @@ export default function ProductDetailPage({
       isCompared={compareIds.includes(resolvedProduct.id)}
       isWishlisted={wishlistIds.includes(resolvedProduct.id)}
       key={resolvedProduct.id}
-      onAddToCart={onAddToCart}
-      onBack={onBack}
-      onBuyNow={onBuyNow}
-      onProductOpen={onProductOpen}
-      onToggleCompare={onToggleCompare}
-      onToggleWishlist={onToggleWishlist}
+      onAddToCart={addToCart}
+      onBack={() => navigate('/')}
+      onBuyNow={buyNow}
+      onProductOpen={openProductPage}
+      onToggleCompare={toggleCompare}
+      onToggleWishlist={toggleWishlist}
       product={resolvedProduct}
       relatedProducts={relatedProducts}
       wishlistIds={wishlistIds}

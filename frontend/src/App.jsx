@@ -1,388 +1,97 @@
-import { useCallback, useContext, useEffect, useState } from 'react'
-import StoreLayout from './layouts/PublicLayout'
-import HomePage from './pages/public/HomePage'
-import LoginPage from './pages/public/LoginPage'
-import ProductDetailPage from './pages/public/ProductDetailPage'
-import ProfilePage from './pages/public/ProfilePage'
-import CheckoutPage from './pages/public/CheckoutPage'
-import ComparePage from './pages/public/ComparePage'
-import CompareBar from './components/catalog/CompareBar'
-import CartDrawer from './components/common/CartDrawer'
-import { AuthContext } from './context/authState'
-import { CatalogContext } from './context/catalogState'
-import { CatalogProvider } from './context/CatalogContext'
-import { StoreContext } from './context/storeState'
-import { StoreProvider } from './context/StoreContext'
-import AdminApp from './pages/admin/AdminApp'
-import {
-  clearDirectCheckoutItem,
-  readDirectCheckoutItem,
-  saveDirectCheckoutItem,
-} from './utils/shippingStorage'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import AdminLayout from './layouts/admin/AdminLayout'
+import MainLayout from './layouts/user/MainLayout'
+import AdminOverview from './pages/admin/AdminOverview'
+import CategoryManagement from './pages/admin/CategoryManagement'
+import OrderManagement from './pages/admin/OrderManagement'
+import ProductGalleryPage from './pages/admin/ProductGalleryPage'
+import ProductManagement from './pages/admin/ProductManagement'
+import CheckoutPage from './pages/user/CheckoutPage'
+import ComparePage from './pages/user/ComparePage'
+import HomePage from './pages/user/HomePage'
+import LoginPage from './pages/user/LoginPage'
+import ProductDetailPage from './pages/user/ProductDetailPage'
+import ProfilePage from './pages/user/ProfilePage'
+import { useAuth } from './utils/AuthContext'
 
-function normalizePathname(pathname) {
-  return pathname.replace(/\/+$/, '') || '/'
-}
+// Proteksi route khusus administrator sesuai role backend
+function AdminRoute() {
+  const { isAuthenticated, isCheckingAuth, user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
 
-function App() {
-  const [pathname, setPathname] = useState(() =>
-    normalizePathname(window.location.pathname),
-  )
-  const [locationSearch, setLocationSearch] = useState(() => window.location.search)
-  const auth = useContext(AuthContext)
-
-  useEffect(() => {
-    function handlePopState() {
-      setPathname(normalizePathname(window.location.pathname))
-      setLocationSearch(window.location.search)
-    }
-
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  const navigate = useCallback((nextPath) => {
-    const [rawPath, rawSearch = ''] = nextPath.split('?')
-    const normalized = normalizePathname(rawPath)
-    const nextSearch = rawSearch ? `?${rawSearch}` : ''
-    const fullUrl = `${normalized}${nextSearch}`
-    if (`${normalizePathname(window.location.pathname)}${window.location.search}` !== fullUrl) {
-      window.history.pushState({}, '', fullUrl)
-    }
-    setPathname(normalized)
-    setLocationSearch(nextSearch)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [])
-
-  if (pathname === '/admin') {
-    if (auth.isCheckingAuth) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-[#fcf8f2] text-sm text-[#675a4e]">
-          Memeriksa sesi…
-        </div>
-      )
-    }
-
-    if (!auth.isAuthenticated) {
-      return (
-        <LoginPage
-          auth={auth}
-          initialMode="login"
-          onNavigate={navigate}
-        />
-      )
-    }
-
-    if (auth.user?.role !== 'admin') {
-      return (
-        <main className="flex min-h-screen flex-col items-center justify-center bg-[#fcf8f2] px-5 text-center">
-          <h1 className="font-serif text-3xl font-normal text-[#2c241e]">
-            Akses admin diperlukan
-          </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-[#675a4e]">
-            Akun ini tidak memiliki izin untuk membuka dashboard admin.
-          </p>
-          <button
-            className="mt-6 min-h-11 rounded-lg bg-[#8b4926] px-5 text-sm font-medium text-white transition-colors hover:bg-[#713a20]"
-            onClick={() => navigate('/')}
-            type="button"
-          >
-            Kembali ke toko
-          </button>
-        </main>
-      )
-    }
-
-    return <AdminApp auth={auth} onNavigate={navigate} />
+  if (isCheckingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#fcf8f2] text-sm text-[#675a4e]">
+        Memeriksa sesi…
+      </div>
+    )
   }
 
-  if (pathname === '/login' || pathname === '/register') {
+  if (!isAuthenticated) {
+    const redirectTarget = `${location.pathname}${location.search}`
     return (
-      <LoginPage
-        auth={auth}
-        initialMode={pathname === '/register' ? 'register' : 'login'}
-        key={pathname}
-        onNavigate={navigate}
+      <Navigate
+        replace
+        to={`/login?redirect=${encodeURIComponent(redirectTarget)}`}
       />
     )
   }
 
-  return (
-    <Storefront
-      auth={auth}
-      locationSearch={locationSearch}
-      onNavigate={navigate}
-      pathname={pathname}
-    />
-  )
+  if (user?.role !== 'admin') {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#fcf8f2] px-5 text-center">
+        <h1 className="font-serif text-3xl font-normal text-[#2c241e]">
+          Akses admin diperlukan
+        </h1>
+        <p className="mt-3 max-w-md text-sm leading-6 text-[#675a4e]">
+          Akun ini tidak memiliki izin untuk membuka dashboard admin.
+        </p>
+        <button
+          className="mt-6 min-h-11 rounded-lg bg-[#8b4926] px-5 text-sm font-medium text-white transition-colors hover:bg-[#713a20]"
+          onClick={() => navigate('/')}
+          type="button"
+        >
+          Kembali ke toko
+        </button>
+      </main>
+    )
+  }
+
+  return <Outlet />
 }
 
-function Storefront({ auth, locationSearch, onNavigate, pathname }) {
+export default function App() {
   return (
-    <StoreProvider key={auth.token || 'guest'} token={auth.token}>
-      <CatalogProvider>
-        <StorefrontContent
-          auth={auth}
-          locationSearch={locationSearch}
-          onNavigate={onNavigate}
-          pathname={pathname}
-        />
-      </CatalogProvider>
-    </StoreProvider>
+    <Routes>
+      {/* Autentikasi */}
+      <Route path="/login" element={<LoginPage initialMode="login" key="login" />} />
+      <Route path="/register" element={<LoginPage initialMode="register" key="register" />} />
+
+      {/* Nested Routes Khusus Admin */}
+      <Route path="/admin" element={<AdminRoute />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminOverview />} />
+          <Route path="dashboard" element={<AdminOverview />} />
+          <Route path="products" element={<ProductManagement />} />
+          <Route path="gallery" element={<ProductGalleryPage />} />
+          <Route path="categories" element={<CategoryManagement />} />
+          <Route path="orders" element={<OrderManagement />} />
+        </Route>
+      </Route>
+
+      {/* Nested Routes User / Storefront */}
+      <Route path="/" element={<MainLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="product/:identifier" element={<ProductDetailPage />} />
+        <Route path="compare" element={<ComparePage />} />
+        <Route path="checkout" element={<CheckoutPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="dashboard" element={<ProfilePage />} />
+      </Route>
+
+      {/* Fallback rute tidak dikenal */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
-
-function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
-  const catalog = useContext(CatalogContext)
-  const {
-    addItem,
-    cart,
-    cartCount,
-    cartError,
-    checkout,
-    clearCartError,
-    clearCompare,
-    compareNotice,
-    compareProducts,
-    isCartLoading,
-    removeCompare,
-    removeItem,
-    toggleCompare,
-    toggleWishlist,
-    updateItemQuantity,
-    wishlistIds,
-  } = useContext(StoreContext)
-  const [activeTab, setActiveTab] = useState('home')
-  const [showAllHome, setShowAllHome] = useState(false)
-  const [isCartOpen, setIsCartOpen] = useState(false)
-  const [cartInitialStep, setCartInitialStep] = useState('cart')
-  const [directCheckoutItem, setDirectCheckoutItem] = useState(() =>
-    readDirectCheckoutItem(),
-  )
-
-  const productMatch = pathname.match(/^\/product\/([^/]+)$/)
-  const productIdentifier = productMatch ? decodeURIComponent(productMatch[1]) : null
-  const isProductDetailRoute = Boolean(productIdentifier)
-  const isProfileRoute = pathname === '/profile' || pathname === '/dashboard'
-  const isCheckoutRoute = pathname === '/checkout'
-  const isCompareRoute = pathname === '/compare'
-  const compareIds = compareProducts.map((item) => item.id)
-  const checkoutMode =
-    new URLSearchParams(locationSearch).get('mode') === 'direct'
-      ? 'direct'
-      : 'cart'
-
-  function openProductPage(product) {
-    if (!product) return
-    const identifier = product.slug || product.id
-    onNavigate(`/product/${encodeURIComponent(identifier)}`)
-  }
-
-  async function addToCart(product, quantityToAdd = 1) {
-    if (product.stock < 1) return
-    const ok = await addItem(product, quantityToAdd)
-    if (ok !== false) {
-      setCartInitialStep('cart')
-      setIsCartOpen(true)
-    }
-  }
-
-  function buyNow(product, quantityToAdd = 1) {
-    if (!product || product.stock < 1) return
-    const nextDirect = {
-      product,
-      quantity: Math.max(1, Number(quantityToAdd) || 1),
-    }
-    saveDirectCheckoutItem(product, nextDirect.quantity)
-    setDirectCheckoutItem(nextDirect)
-    setIsCartOpen(false)
-    onNavigate('/checkout?mode=direct')
-  }
-
-  function updateDirectQuantity(nextQty) {
-    setDirectCheckoutItem((prev) => {
-      if (!prev?.product) return prev
-      const updated = { ...prev, quantity: nextQty }
-      saveDirectCheckoutItem(prev.product, nextQty)
-      return updated
-    })
-  }
-
-  function clearDirectItem() {
-    clearDirectCheckoutItem()
-    setDirectCheckoutItem(null)
-  }
-
-  function handleSelectCategoryFromHeader(genderKey) {
-    catalog.setCategoryId('')
-    catalog.setGender(genderKey === 'women' ? 'female' : genderKey)
-    setActiveTab('home')
-    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
-      onNavigate('/')
-    }
-  }
-
-  function handleTabChange(tab) {
-    setActiveTab(tab)
-    if (tab === 'home') {
-      setShowAllHome(false)
-    }
-    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
-      onNavigate('/')
-    }
-  }
-
-  return (
-    <StoreLayout
-      activeTab={isProfileRoute || isCheckoutRoute || isCompareRoute ? '' : activeTab}
-      cartCount={cartCount}
-      compareCount={compareProducts.length}
-      hideBottomNav={isProductDetailRoute || isCheckoutRoute}
-      isCompareActive={isCompareRoute}
-      onCartOpen={() => {
-        setCartInitialStep('cart')
-        setIsCartOpen(true)
-      }}
-      onCompareOpen={() => onNavigate('/compare')}
-      onLoginClick={() => onNavigate('/login')}
-      onProfileOpen={() => onNavigate('/profile')}
-      onSelectCategory={handleSelectCategoryFromHeader}
-      onTabChange={handleTabChange}
-      user={auth.user}
-      wishlistCount={wishlistIds.length}
-    >
-      {isCompareRoute ? (
-        <ComparePage
-          catalogProducts={catalog.products}
-          compareNotice={compareNotice}
-          compareProducts={compareProducts}
-          onAddToCart={addToCart}
-          onBack={() => onNavigate('/')}
-          onBuyNow={buyNow}
-          onClearCompare={clearCompare}
-          onProductOpen={openProductPage}
-          onRemoveCompare={removeCompare}
-          onToggleCompare={toggleCompare}
-        />
-      ) : isCheckoutRoute ? (
-        <CheckoutPage
-          cart={cart}
-          checkoutMode={checkoutMode}
-          directItem={directCheckoutItem}
-          isAuthenticated={auth.isAuthenticated}
-          key={`${checkoutMode}-${auth.user?.id || 'guest'}`}
-          onBack={() => {
-            if (checkoutMode === 'direct' && directCheckoutItem?.product) {
-              openProductPage(directCheckoutItem.product)
-            } else {
-              onNavigate('/')
-            }
-          }}
-          onCheckout={checkout}
-          onClearDirectItem={clearDirectItem}
-          onGoToDashboard={() => onNavigate('/profile')}
-          onLogin={() => {
-            const target =
-              checkoutMode === 'direct'
-                ? '/checkout?mode=direct'
-                : '/checkout'
-            onNavigate(`/login?redirect=${encodeURIComponent(target)}`)
-          }}
-          onUpdateDirectQuantity={updateDirectQuantity}
-          user={auth.user}
-        />
-      ) : isProfileRoute ? (
-        <ProfilePage
-          cart={cart}
-          cartCount={cartCount}
-          catalogProducts={catalog.products}
-          compareIds={compareIds}
-          isCheckingAuth={auth.isCheckingAuth}
-          onBack={() => onNavigate('/')}
-          onLogin={() => onNavigate('/login')}
-          onLogout={auth.logout}
-          onOpenAdmin={() => onNavigate('/admin')}
-          onOpenCart={() => {
-            setCartInitialStep('cart')
-            setIsCartOpen(true)
-          }}
-          onProductOpen={openProductPage}
-          onToggleCompare={toggleCompare}
-          onToggleWishlist={toggleWishlist}
-          token={auth.token}
-          user={auth.user}
-          wishlistIds={wishlistIds}
-        />
-      ) : isProductDetailRoute ? (
-        <ProductDetailPage
-          catalogProducts={catalog.products}
-          compareIds={compareIds}
-          onAddToCart={addToCart}
-          onBack={() => onNavigate('/')}
-          onBuyNow={buyNow}
-          onProductOpen={openProductPage}
-          onToggleCompare={toggleCompare}
-          onToggleWishlist={toggleWishlist}
-          productIdentifier={productIdentifier}
-          wishlistIds={wishlistIds}
-        />
-      ) : (
-        <HomePage
-          activeTab={activeTab}
-          catalog={catalog}
-          compareIds={compareIds}
-          onProductOpen={openProductPage}
-          onShowAllBestSellers={() => {
-            if (activeTab !== 'home') {
-              setActiveTab('home')
-              setShowAllHome(true)
-            } else {
-              setShowAllHome((prev) => !prev)
-            }
-          }}
-          onToggleCompare={toggleCompare}
-          onToggleWishlist={toggleWishlist}
-          showAllHome={showAllHome}
-          wishlistIds={wishlistIds}
-        />
-      )}
-
-      {!isCompareRoute && !isCheckoutRoute && (
-        <CompareBar
-          compareNotice={compareNotice}
-          compareProducts={compareProducts}
-          hideOnMobile={isProductDetailRoute}
-          onClear={clearCompare}
-          onOpenCompare={() => onNavigate('/compare')}
-          onRemove={removeCompare}
-        />
-      )}
-
-      {isCartOpen && (
-        <CartDrawer
-          cart={cart}
-          cartError={cartError}
-          initialStep={cartInitialStep}
-          isAuthenticated={auth.isAuthenticated}
-          isCartLoading={isCartLoading}
-          key={cartInitialStep}
-          onCheckout={checkout}
-          onClose={() => setIsCartOpen(false)}
-          onClearError={clearCartError}
-          onLogin={() => {
-            setIsCartOpen(false)
-            onNavigate('/login?redirect=%2Fcheckout')
-          }}
-          onProceedToCheckout={() => {
-            setIsCartOpen(false)
-            onNavigate('/checkout')
-          }}
-          onRemove={removeItem}
-          onUpdateQuantity={updateItemQuantity}
-        />
-      )}
-    </StoreLayout>
-  )
-}
-
-export default App

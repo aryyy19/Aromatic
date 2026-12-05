@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react'
-import {
-  deleteAdminCategory,
-  getAdminCategories,
-  saveAdminCategory,
-} from '../../api/adminApi'
+import { useState } from 'react'
+import toast from 'react-hot-toast'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useCategories } from '../../utils/CategoryContext'
 import {
   AlertMessage,
   EmptyState,
@@ -14,46 +12,49 @@ import {
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
 
-export default function CategoryManagement({ token }) {
-  const [categories, setCategories] = useState([])
+export default function CategoryManagement() {
+  const {
+    adminCategories: categories,
+    adminCategoriesError,
+    addCategory,
+    deleteCategory,
+    isAdminCategoriesError,
+    isAdminCategoriesLoading: isLoading,
+    refetchAdminCategories,
+    updateCategory,
+  } = useCategories()
+
   const [categoryName, setCategoryName] = useState('')
   const [categoryToEdit, setCategoryToEdit] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [errors, setErrors] = useState({})
   const [isSaving, setIsSaving] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    getAdminCategories(token, controller.signal)
-      .then((response) => setCategories(response.data))
-      .catch((requestError) => {
-        if (requestError.name !== 'AbortError') setError(requestError.message)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [reloadKey, token])
+  const loadError = isAdminCategoriesError
+    ? getApiErrorMessage(adminCategoriesError, 'Gagal memuat daftar kategori.')
+    : ''
 
   async function handleSubmit(event) {
     event.preventDefault()
     setIsSaving(true)
-    setError('')
-    setNotice('')
+    setErrors({})
 
     try {
-      await saveAdminCategory(token, categoryName.trim(), categoryToEdit?.id)
-      setNotice(categoryToEdit ? 'Kategori berhasil diperbarui.' : 'Kategori berhasil ditambahkan.')
+      if (categoryToEdit) {
+        await updateCategory(categoryToEdit.id, categoryName.trim())
+        toast.success('Kategori berhasil diperbarui.')
+      } else {
+        await addCategory(categoryName.trim())
+        toast.success('Kategori berhasil ditambahkan.')
+      }
       setCategoryName('')
       setCategoryToEdit(null)
-      setIsLoading(true)
-      setReloadKey((key) => key + 1)
     } catch (saveError) {
-      setError(saveError.message)
+      if (saveError?.response?.status === 422) {
+        setErrors(saveError.response.data.errors || {})
+        toast.error('Periksa kembali nama kategori yang dimasukkan.')
+      } else {
+        toast.error(getApiErrorMessage(saveError, 'Gagal menyimpan kategori.'))
+      }
     } finally {
       setIsSaving(false)
     }
@@ -62,15 +63,11 @@ export default function CategoryManagement({ token }) {
   async function handleDelete(category) {
     if (!window.confirm(`Hapus kategori "${category.name}"?`)) return
 
-    setError('')
-    setNotice('')
     try {
-      await deleteAdminCategory(token, category.id)
-      setNotice('Kategori berhasil dihapus.')
-      setIsLoading(true)
-      setReloadKey((key) => key + 1)
+      await deleteCategory.mutateAsync(category.id)
+      toast.success('Kategori berhasil dihapus.')
     } catch (deleteError) {
-      setError(deleteError.message)
+      toast.error(getApiErrorMessage(deleteError, 'Gagal menghapus kategori.'))
     }
   }
 
@@ -81,22 +78,11 @@ export default function CategoryManagement({ token }) {
         title="Kategori"
       />
 
-      {error && (
+      {loadError && (
         <div className="mb-4">
-          <AlertMessage
-            onRetry={() => {
-              setIsLoading(true)
-              setError('')
-              setReloadKey((key) => key + 1)
-            }}
-          >
-            {error}
+          <AlertMessage onRetry={() => refetchAdminCategories()}>
+            {loadError}
           </AlertMessage>
-        </div>
-      )}
-      {notice && (
-        <div className="mb-4">
-          <AlertMessage tone="success">{notice}</AlertMessage>
         </div>
       )}
 
@@ -105,17 +91,24 @@ export default function CategoryManagement({ token }) {
           {categoryToEdit ? 'Ubah kategori' : 'Tambah kategori'}
         </h2>
         <form
-          className="mt-4 flex flex-col gap-3 sm:flex-row"
+          className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start"
           onSubmit={handleSubmit}
         >
-          <input
-            className={inputClass}
-            maxLength={100}
-            onChange={(event) => setCategoryName(event.target.value)}
-            placeholder="Nama kategori"
-            required
-            value={categoryName}
-          />
+          <div className="flex-1">
+            <input
+              className={`${inputClass} ${errors.name ? 'border-[#d64560]' : ''}`}
+              maxLength={100}
+              onChange={(event) => setCategoryName(event.target.value)}
+              placeholder="Nama kategori"
+              required
+              value={categoryName}
+            />
+            {errors.name?.[0] && (
+              <p className="mb-0 mt-1.5 text-xs font-medium text-[#b42c47]">
+                {errors.name[0]}
+              </p>
+            )}
+          </div>
           <button
             className={primaryButtonClass}
             disabled={isSaving}
@@ -129,6 +122,7 @@ export default function CategoryManagement({ token }) {
               onClick={() => {
                 setCategoryName('')
                 setCategoryToEdit(null)
+                setErrors({})
               }}
               type="button"
             >
@@ -160,13 +154,15 @@ export default function CategoryManagement({ token }) {
                     onClick={() => {
                       setCategoryToEdit(category)
                       setCategoryName(category.name)
+                      setErrors({})
                     }}
                     type="button"
                   >
                     Ubah
                   </button>
                   <button
-                    className="min-h-10 rounded-lg px-3 text-sm text-[#b42c47] transition-colors hover:bg-[#fdf2f4]"
+                    className="min-h-10 rounded-lg px-3 text-sm text-[#b42c47] transition-colors hover:bg-[#fdf2f4] disabled:opacity-50"
+                    disabled={deleteCategory.isPending}
                     onClick={() => handleDelete(category)}
                     type="button"
                   >
