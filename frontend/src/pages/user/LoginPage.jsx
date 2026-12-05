@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import Icon from '../../components/common/Icon'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import Icon from '../../components/shared/Icon'
+import { getApiErrorMessage } from '../../utils/apiClient'
+import { useAuth } from '../../utils/AuthContext'
 
 const INPUT_CLASS =
   'mt-1.5 h-11 w-full rounded-xl border border-[#e3d9ef] bg-[#fcfbfe] px-3.5 text-sm text-[#181322] placeholder-[#9b92ab] outline-none transition-colors focus:border-[#633e9e] focus:bg-white'
@@ -47,11 +51,10 @@ function PasswordField({
   )
 }
 
-export default function LoginPage({
-  auth,
-  initialMode = 'login',
-  onNavigate,
-}) {
+export default function LoginPage({ initialMode = 'login' }) {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [mode, setMode] = useState(
     initialMode === 'register' ? 'register' : 'login',
   )
@@ -99,28 +102,31 @@ export default function LoginPage({
         password: loginForm.password,
       })
 
-      const redirectTarget = new URLSearchParams(window.location.search).get(
-        'redirect',
-      )
+      toast.success(`Selamat datang kembali, ${loggedInUser?.name || 'Pengguna'}!`)
+
+      const redirectTarget = searchParams.get('redirect')
 
       if (
         redirectTarget &&
         redirectTarget.startsWith('/') &&
         !redirectTarget.startsWith('//')
       ) {
-        onNavigate(redirectTarget)
+        navigate(redirectTarget)
         return
       }
 
       if (loggedInUser?.role === 'admin') {
-        onNavigate('/admin')
+        navigate('/admin')
         return
       }
 
-      onNavigate('/')
+      navigate('/')
     } catch (error) {
-      setFieldErrors(error.fieldErrors || {})
-      setFormError(error.message)
+      const errors422 = error?.response?.status === 422 ? error.response.data.errors || {} : {}
+      const message = getApiErrorMessage(error, 'Gagal masuk ke akun.')
+      setFieldErrors(errors422)
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -163,12 +169,16 @@ export default function LoginPage({
         passwordConfirmation: '',
       })
       setMode('login')
-      setSuccessMessage(
-        'Pendaftaran berhasil! Silakan masuk menggunakan email dan kata sandi Anda.',
-      )
+      const message =
+        'Pendaftaran berhasil! Silakan masuk menggunakan email dan kata sandi Anda.'
+      setSuccessMessage(message)
+      toast.success('Pendaftaran berhasil!')
     } catch (error) {
-      setFieldErrors(error.fieldErrors || {})
-      setFormError(error.message)
+      const errors422 = error?.response?.status === 422 ? error.response.data.errors || {} : {}
+      const message = getApiErrorMessage(error, 'Gagal mendaftarkan akun.')
+      setFieldErrors(errors422)
+      setFormError(message)
+      toast.error(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -182,7 +192,7 @@ export default function LoginPage({
         <div className="flex items-center justify-between gap-3">
           <button
             className="inline-flex items-center gap-2 rounded-full border border-[#eae2f3] px-3.5 py-1.5 text-xs font-bold text-[#6e677a] transition-colors hover:border-[#633e9e] hover:bg-[#faf7fd] hover:text-[#633e9e]"
-            onClick={() => onNavigate('/')}
+            onClick={() => navigate('/')}
             type="button"
           >
             <Icon name="arrowLeft" size={14} />
@@ -191,7 +201,7 @@ export default function LoginPage({
 
           <button
             className="text-sm font-extrabold tracking-tight"
-            onClick={() => onNavigate('/')}
+            onClick={() => navigate('/')}
             type="button"
           >
             <span className="text-[#181322]">Aromatic</span>
@@ -213,7 +223,7 @@ export default function LoginPage({
               {auth.user.role === 'admin' && (
                 <button
                   className="rounded-full bg-[#6b43a8] px-3 py-1.5 font-bold text-white transition-colors hover:bg-[#57348f]"
-                  onClick={() => onNavigate('/admin')}
+                  onClick={() => navigate('/admin')}
                   type="button"
                 >
                   Panel Admin

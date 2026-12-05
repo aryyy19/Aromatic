@@ -18,12 +18,16 @@ class OrderController extends Controller
     // Checkout keranjang atau pembelian langsung menjadi pesanan
     public function checkout(Request $request)
     {
+        // Validasi input checkout, hanya menerima metode pembayaran qris atau transfer_bank
         $validated = $request->validate([
-            'payment_method' => 'required|string|max:50',
+            'payment_method' => 'required|in:' . implode(',', Order::PAYMENT_METHODS),
             'shipping_address' => 'required|string',
             'items' => 'nullable|array|min:1',
             'items.*.product_id' => 'required_with:items|integer|exists:products,id',
             'items.*.quantity' => 'required_with:items|integer|min:1',
+        ], [
+            'payment_method.required' => 'Metode pembayaran wajib dipilih.',
+            'payment_method.in' => 'Metode pembayaran tidak valid. Pilihan yang tersedia: qris atau transfer_bank.',
         ]);
 
         try {

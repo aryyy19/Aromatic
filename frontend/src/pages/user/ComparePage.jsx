@@ -1,26 +1,30 @@
 import { useMemo, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import formatPrice from '../../components/common/formatPrice'
-import ProductImage from '../../components/catalog/ProductImage'
+import { useNavigate, useOutletContext } from 'react-router-dom'
+import Icon from '../../components/shared/Icon'
+import formatPrice from '../../components/shared/formatPrice'
+import ProductImage from '../../components/user/ProductImage'
+import { useProducts } from '../../utils/ProductContext'
+import { useCart } from '../../utils/CartContext'
 import {
   enrichProduct,
   FALLBACK_PRODUCTS,
   getGenderLabel,
-} from '../../context/catalogData'
+} from '../../utils/catalogData'
 import useDocumentSeo from '../../utils/useDocumentSeo'
 
-export default function ComparePage({
-  catalogProducts = [],
-  compareNotice,
-  compareProducts = [],
-  onAddToCart,
-  onBack,
-  onBuyNow,
-  onClearCompare,
-  onProductOpen,
-  onRemoveCompare,
-  onToggleCompare,
-}) {
+export default function ComparePage() {
+  const navigate = useNavigate()
+  const { addToCart: onAddToCart, buyNow: onBuyNow, openProductPage: onProductOpen } =
+    useOutletContext()
+  const { products: catalogProducts } = useProducts()
+  const {
+    clearCompare: onClearCompare,
+    compareNotice,
+    compareProducts,
+    removeCompare: onRemoveCompare,
+    toggleCompare: onToggleCompare,
+  } = useCart()
+  const onBack = () => navigate('/')
   const [onlyDifferences, setOnlyDifferences] = useState(false)
   const [selectedToAdd, setSelectedToAdd] = useState('')
 
