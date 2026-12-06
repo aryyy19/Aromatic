@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from './Icon'
 import ProductImage from '../catalog/ProductImage'
 import formatPrice from './formatPrice'
@@ -42,6 +42,14 @@ export default function CartDrawer({
     0,
   )
 
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   async function handleSubmitCheckout(event) {
     event.preventDefault()
     setActionError('')
@@ -71,17 +79,21 @@ export default function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#181322]/45 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#181322]/45 backdrop-blur-xs sm:items-stretch sm:justify-end"
       onClick={onClose}
       role="presentation"
     >
       <aside
         aria-labelledby="cart-drawer-title"
         aria-modal="true"
-        className="flex h-full w-full max-w-md flex-col bg-white p-5 shadow-[-12px_0_40px_rgba(24,19,34,0.16)] sm:p-7"
+        className="cart-sheet-panel flex max-h-[88vh] w-full flex-col rounded-t-3xl bg-white p-5 shadow-[0_-14px_40px_rgba(24,19,34,0.2)] sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:p-7 sm:shadow-[-12px_0_40px_rgba(24,19,34,0.16)]"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
       >
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-1.5 w-11 shrink-0 rounded-full bg-[#dfd3ef] sm:hidden"
+        />
         <header className="flex items-center justify-between border-b border-[#efeaf5] pb-4">
           <div>
             <h2

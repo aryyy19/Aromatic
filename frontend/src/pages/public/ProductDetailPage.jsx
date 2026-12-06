@@ -74,11 +74,13 @@ function ProductNotFound({ fetchError, onBack }) {
 
 function ProductDetailContent({
   compareIds = [],
+  isAdmin = false,
   isCompared = false,
   isWishlisted,
   onAddToCart,
   onBack,
   onBuyNow,
+  onOpenAdmin,
   onProductOpen,
   onToggleCompare,
   onToggleWishlist,
@@ -262,22 +264,24 @@ function ProductDetailContent({
             </button>
           )}
 
-          <button
-            aria-label={isWishlisted ? 'Hapus dari favorit' : 'Tambah ke favorit'}
-            aria-pressed={isWishlisted}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors ${
-              isWishlisted
-                ? 'border-[#e0cff3] bg-[#f4effa] text-[#633e9e]'
-                : 'border-[#eae2f3] bg-white text-[#181322] hover:bg-[#f4effa]'
-            }`}
-            onClick={() => onToggleWishlist(product.id)}
-            type="button"
-          >
-            <Icon filled={isWishlisted} name="heart" size={16} />
-            <span className="hidden sm:inline">
-              {isWishlisted ? 'Difavoritkan' : 'Favorit'}
-            </span>
-          </button>
+          {!isAdmin && onToggleWishlist && (
+            <button
+              aria-label={isWishlisted ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+              aria-pressed={isWishlisted}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors ${
+                isWishlisted
+                  ? 'border-[#e0cff3] bg-[#f4effa] text-[#633e9e]'
+                  : 'border-[#eae2f3] bg-white text-[#181322] hover:bg-[#f4effa]'
+              }`}
+              onClick={() => onToggleWishlist(product.id)}
+              type="button"
+            >
+              <Icon filled={isWishlisted} name="heart" size={16} />
+              <span className="hidden sm:inline">
+                {isWishlisted ? 'Difavoritkan' : 'Favorit'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -450,94 +454,122 @@ function ProductDetailContent({
             ))}
           </div>
 
-          {/* Floating Sticky Quantity Selector + Purchase Actions Dock */}
-          <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg rounded-2xl border border-[#dfd3ef] bg-white/95 p-3.5 shadow-[0_16px_40px_rgba(24,19,34,0.22)] backdrop-blur-md md:sticky md:inset-x-auto md:bottom-4 md:z-30 md:max-w-none md:p-5 md:shadow-[0_14px_32px_rgba(24,19,34,0.12)]">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="block text-[11px] font-extrabold tracking-wide text-[#181322] uppercase sm:text-xs">
-                  Atur Jumlah Pembelian
+          {/* Floating Sticky Quantity Selector + Purchase Actions Dock (Customer Only) */}
+          {isAdmin ? (
+            <div className="rounded-2xl border border-[#dfd3ef] bg-[#faf7fd] p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#181322] text-white">
+                  <Icon name="shield" size={18} />
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] text-[#6e677a] sm:text-xs">
-                  {isOutOfStock
-                    ? 'Stok produk sedang kosong'
-                    : `Maks. pembelian ${maxStock} botol`}
-                </span>
-              </div>
-
-              <div className="flex shrink-0 items-center rounded-xl border border-[#dfd3ef] bg-[#faf7fd] p-1">
-                <button
-                  aria-label="Kurangi jumlah"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#181322] transition-colors hover:bg-white disabled:opacity-40"
-                  disabled={isOutOfStock || safeQuantity <= 1}
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  type="button"
-                >
-                  <Icon name="minus" size={15} />
-                </button>
-                <span className="min-w-9 text-center text-sm font-extrabold tabular-nums text-[#181322]">
-                  {safeQuantity}
-                </span>
-                <button
-                  aria-label="Tambah jumlah"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-[#181322] transition-colors hover:bg-white disabled:opacity-40"
-                  disabled={isOutOfStock || safeQuantity >= maxStock}
-                  onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
-                  type="button"
-                >
-                  <Icon name="plus" size={15} />
-                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold tracking-wide text-[#181322] uppercase">
+                    Mode Pratinjau Admin
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6e677a]">
+                    Akun admin tidak dapat membeli produk atau memasukkan barang ke keranjang. Anda dapat mengelola produk ini melalui Panel Admin.
+                  </p>
+                  {onOpenAdmin && (
+                    <button
+                      className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-[#181322] px-4 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#2a213b]"
+                      onClick={onOpenAdmin}
+                      type="button"
+                    >
+                      <Icon name="shield" size={15} />
+                      <span>Kelola di Panel Admin</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-
-            {addedNotice && (
-              <p
-                className="mt-2.5 rounded-xl bg-[#eefaf1] px-3 py-1.5 text-xs font-semibold text-[#24663b]"
-                role="status"
-              >
-                {addedNotice}
-              </p>
-            )}
-
-            <div className="mt-3 flex items-center gap-2.5">
-              <button
-                aria-label="Masukkan ke keranjang"
-                className="flex h-11 flex-[0.9] items-center justify-center gap-1.5 rounded-xl border border-[#6b43a8] bg-[#f4effa] px-2.5 text-[11px] font-bold tracking-wide text-[#633e9e] uppercase transition-colors hover:bg-[#eae0f6] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:flex-1 sm:px-4 sm:text-sm"
-                disabled={isOutOfStock || isSubmittingAction}
-                onClick={handleCartClick}
-                type="button"
-              >
-                <Icon name="cart" size={16} strokeWidth={1.8} />
-                <span>+ Keranjang</span>
-              </button>
-
-              <button
-                aria-label={
-                  isOutOfStock
-                    ? 'Stok habis'
-                    : `Beli sekarang seharga ${formatPrice(subtotalPrice)}`
-                }
-                className="flex h-11 min-w-0 flex-[1.55] items-center justify-center gap-1.5 rounded-xl bg-[#6b43a8] px-3 text-[11px] font-bold tracking-wide text-white uppercase shadow-[0_8px_20px_rgba(107,67,168,0.24)] transition-all hover:bg-[#57348f] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:flex-[1.5] sm:px-5 sm:text-sm"
-                disabled={isOutOfStock || isSubmittingAction}
-                onClick={handleBuyClick}
-                type="button"
-              >
-                <Icon className="shrink-0" name="bag" size={16} strokeWidth={1.8} />
-                {isOutOfStock ? (
-                  <span>Stok Habis</span>
-                ) : (
-                  <span className="flex min-w-0 items-center gap-1 truncate">
-                    <span className="shrink-0">Beli Sekarang</span>
-                    <span aria-hidden="true" className="opacity-70">
-                      •
-                    </span>
-                    <span className="truncate tabular-nums">
-                      {formatPrice(subtotalPrice)}
-                    </span>
+          ) : (
+            <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg rounded-2xl border border-[#dfd3ef] bg-white/95 p-3.5 shadow-[0_16px_40px_rgba(24,19,34,0.22)] backdrop-blur-md md:sticky md:inset-x-auto md:bottom-4 md:z-30 md:max-w-none md:p-5 md:shadow-[0_14px_32px_rgba(24,19,34,0.12)]">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block text-[11px] font-extrabold tracking-wide text-[#181322] uppercase sm:text-xs">
+                    Atur Jumlah Pembelian
                   </span>
-                )}
-              </button>
+                  <span className="mt-0.5 block truncate text-[11px] text-[#6e677a] sm:text-xs">
+                    {isOutOfStock
+                      ? 'Stok produk sedang kosong'
+                      : `Maks. pembelian ${maxStock} botol`}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center rounded-xl border border-[#dfd3ef] bg-[#faf7fd] p-1">
+                  <button
+                    aria-label="Kurangi jumlah"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#181322] transition-colors hover:bg-white disabled:opacity-40"
+                    disabled={isOutOfStock || safeQuantity <= 1}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    type="button"
+                  >
+                    <Icon name="minus" size={15} />
+                  </button>
+                  <span className="min-w-9 text-center text-sm font-extrabold tabular-nums text-[#181322]">
+                    {safeQuantity}
+                  </span>
+                  <button
+                    aria-label="Tambah jumlah"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#181322] transition-colors hover:bg-white disabled:opacity-40"
+                    disabled={isOutOfStock || safeQuantity >= maxStock}
+                    onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                    type="button"
+                  >
+                    <Icon name="plus" size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {addedNotice && (
+                <p
+                  className="mt-2.5 rounded-xl bg-[#eefaf1] px-3 py-1.5 text-xs font-semibold text-[#24663b]"
+                  role="status"
+                >
+                  {addedNotice}
+                </p>
+              )}
+
+              <div className="mt-3 flex items-center gap-2.5">
+                <button
+                  aria-label="Masukkan ke keranjang"
+                  className="flex h-11 flex-[0.9] items-center justify-center gap-1.5 rounded-xl border border-[#6b43a8] bg-[#f4effa] px-2.5 text-[11px] font-bold tracking-wide text-[#633e9e] uppercase transition-colors hover:bg-[#eae0f6] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:flex-1 sm:px-4 sm:text-sm"
+                  disabled={isOutOfStock || isSubmittingAction}
+                  onClick={handleCartClick}
+                  type="button"
+                >
+                  <Icon name="cart" size={16} strokeWidth={1.8} />
+                  <span>+ Keranjang</span>
+                </button>
+
+                <button
+                  aria-label={
+                    isOutOfStock
+                      ? 'Stok habis'
+                      : `Beli sekarang seharga ${formatPrice(subtotalPrice)}`
+                  }
+                  className="flex h-11 min-w-0 flex-[1.55] items-center justify-center gap-1.5 rounded-xl bg-[#6b43a8] px-3 text-[11px] font-bold tracking-wide text-white uppercase shadow-[0_8px_20px_rgba(107,67,168,0.24)] transition-all hover:bg-[#57348f] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:flex-[1.5] sm:px-5 sm:text-sm"
+                  disabled={isOutOfStock || isSubmittingAction}
+                  onClick={handleBuyClick}
+                  type="button"
+                >
+                  <Icon className="shrink-0" name="bag" size={16} strokeWidth={1.8} />
+                  {isOutOfStock ? (
+                    <span>Stok Habis</span>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1 truncate">
+                      <span className="shrink-0">Beli Sekarang</span>
+                      <span aria-hidden="true" className="opacity-70">
+                        •
+                      </span>
+                      <span className="truncate tabular-nums">
+                        {formatPrice(subtotalPrice)}
+                      </span>
+                    </span>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -724,9 +756,11 @@ function ProductDetailContent({
 export default function ProductDetailPage({
   catalogProducts,
   compareIds = [],
+  isAdmin = false,
   onAddToCart,
   onBack,
   onBuyNow,
+  onOpenAdmin,
   onProductOpen,
   onToggleCompare,
   onToggleWishlist,
@@ -811,12 +845,14 @@ export default function ProductDetailPage({
   return (
     <ProductDetailContent
       compareIds={compareIds}
+      isAdmin={isAdmin}
       isCompared={compareIds.includes(resolvedProduct.id)}
       isWishlisted={wishlistIds.includes(resolvedProduct.id)}
       key={resolvedProduct.id}
       onAddToCart={onAddToCart}
       onBack={onBack}
       onBuyNow={onBuyNow}
+      onOpenAdmin={onOpenAdmin}
       onProductOpen={onProductOpen}
       onToggleCompare={onToggleCompare}
       onToggleWishlist={onToggleWishlist}

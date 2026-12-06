@@ -78,12 +78,14 @@ export default function CheckoutPage({
   cart = [],
   checkoutMode,
   directItem,
+  isAdmin = false,
   isAuthenticated,
   onBack,
   onCheckout,
   onClearDirectItem,
   onGoToDashboard,
   onLogin,
+  onOpenAdmin,
   onUpdateDirectQuantity,
   user,
 }) {
@@ -177,7 +179,7 @@ export default function CheckoutPage({
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (checkoutItems.length === 0 || isSubmitting) return
+    if (isAdmin || checkoutItems.length === 0 || isSubmitting) return
 
     if (!isAuthenticated) {
       onLogin()
@@ -230,6 +232,40 @@ export default function CheckoutPage({
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  if (isAdmin) {
+    return (
+      <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-[#dfd3ef] bg-[#fcfbfe] px-6 py-12 text-center">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#181322] text-white">
+          <Icon name="shield" size={22} />
+        </span>
+        <h1 className="mt-4 text-lg font-extrabold text-[#181322]">
+          Mode Administrator
+        </h1>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#6e677a] sm:text-sm">
+          Akun admin tidak dapat melakukan pembelian atau checkout barang. Gunakan Panel Admin untuk mengelola produk dan pesanan pelanggan.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {onOpenAdmin && (
+            <button
+              className="rounded-full bg-[#181322] px-6 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#2a213b]"
+              onClick={onOpenAdmin}
+              type="button"
+            >
+              Buka Panel Admin
+            </button>
+          )}
+          <button
+            className="rounded-full border border-[#e3d7f3] bg-white px-5 py-2.5 text-xs font-bold tracking-wider text-[#181322] uppercase transition-colors hover:bg-[#f4effa]"
+            onClick={onBack}
+            type="button"
+          >
+            Kembali ke Etalase
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (createdOrder) {

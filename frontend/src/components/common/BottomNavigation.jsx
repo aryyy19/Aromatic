@@ -3,14 +3,18 @@ import Icon from './Icon'
 export default function BottomNavigation({
   activeTab,
   cartCount,
+  isAdmin = false,
   onCartOpen,
+  onOpenAdmin,
   onTabChange,
   wishlistCount,
 }) {
   const navItems = [
     { id: 'home', label: 'BERANDA', icon: 'home' },
     { id: 'explore', label: 'JELAJAHI', icon: 'search' },
-    { id: 'wishlist', label: 'FAVORIT', icon: 'heart', badge: wishlistCount },
+    ...(!isAdmin
+      ? [{ id: 'wishlist', label: 'FAVORIT', icon: 'heart', badge: wishlistCount }]
+      : []),
   ]
 
   return (
@@ -59,24 +63,40 @@ export default function BottomNavigation({
           )
         })}
 
-        <button
-          aria-label={`Keranjang, ${cartCount} item`}
-          className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
-          onClick={onCartOpen}
-          type="button"
-        >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-xl text-[#d4cde0] transition-colors hover:text-white">
-            <Icon name="cart" size={18} strokeWidth={1.8} />
-            {cartCount > 0 && (
-              <span className="absolute -right-2 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#7c52bd] px-1 text-[10px] font-bold tabular-nums text-white">
-                {cartCount}
-              </span>
-            )}
-          </span>
-          <span className="text-[10px] font-semibold tracking-wider text-[#b8b0c7]">
-            KERANJANG
-          </span>
-        </button>
+        {isAdmin ? (
+          <button
+            aria-label="Buka Panel Admin"
+            className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
+            onClick={onOpenAdmin}
+            type="button"
+          >
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl text-[#d4cde0] transition-colors hover:text-white">
+              <Icon name="shield" size={18} strokeWidth={1.8} />
+            </span>
+            <span className="text-[10px] font-semibold tracking-wider text-[#b8b0c7]">
+              ADMIN
+            </span>
+          </button>
+        ) : (
+          <button
+            aria-label={`Keranjang, ${cartCount} item`}
+            className="flex flex-1 flex-col items-center justify-center gap-1 py-1.5"
+            onClick={onCartOpen}
+            type="button"
+          >
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-xl text-[#d4cde0] transition-colors hover:text-white">
+              <Icon name="cart" size={18} strokeWidth={1.8} />
+              {cartCount > 0 && (
+                <span className="absolute -right-2 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#7c52bd] px-1 text-[10px] font-bold tabular-nums text-white">
+                  {cartCount}
+                </span>
+              )}
+            </span>
+            <span className="text-[10px] font-semibold tracking-wider text-[#b8b0c7]">
+              KERANJANG
+            </span>
+          </button>
+        )}
       </nav>
     </div>
   )

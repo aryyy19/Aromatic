@@ -7,10 +7,12 @@ export default function StoreLayout({
   children,
   compareCount = 0,
   hideBottomNav = false,
+  isAdmin = false,
   isCompareActive = false,
   onCartOpen,
   onCompareOpen,
   onLoginClick,
+  onOpenAdmin,
   onProfileOpen,
   onSelectCategory,
   onTabChange,
@@ -27,10 +29,12 @@ export default function StoreLayout({
         activeTab={activeTab}
         cartCount={cartCount}
         compareCount={compareCount}
+        isAdmin={isAdmin}
         isCompareActive={isCompareActive}
         onCartOpen={onCartOpen}
         onCompareOpen={onCompareOpen}
         onLoginClick={onLoginClick}
+        onOpenAdmin={onOpenAdmin}
         onProfileOpen={onProfileOpen}
         onSelectCategory={onSelectCategory}
         onTabChange={onTabChange}
@@ -56,7 +60,9 @@ export default function StoreLayout({
         <BottomNavigation
           activeTab={activeTab}
           cartCount={cartCount}
+          isAdmin={isAdmin}
           onCartOpen={onCartOpen}
+          onOpenAdmin={onOpenAdmin}
           onTabChange={onTabChange}
           wishlistCount={wishlistCount}
         />

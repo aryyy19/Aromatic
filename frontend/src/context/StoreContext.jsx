@@ -43,9 +43,14 @@ function normalizeGuestCart(items) {
     }))
 }
 
-export function StoreProvider({ children, token }) {
+export function StoreProvider({
+  children,
+  isAdmin = false,
+  isCustomerSession = false,
+  token,
+}) {
   const [cart, setCart] = useState(() =>
-    token
+    token || isAdmin
       ? []
       : normalizeGuestCart(readStoredJson(GUEST_CART_STORAGE_KEY, [])),
   )
@@ -59,11 +64,13 @@ export function StoreProvider({ children, token }) {
       : []
   })
   const [compareNotice, setCompareNotice] = useState('')
-  const [isCartLoading, setIsCartLoading] = useState(Boolean(token))
+  const [isCartLoading, setIsCartLoading] = useState(
+    Boolean(token && !isAdmin && isCustomerSession),
+  )
   const [cartError, setCartError] = useState('')
 
   useEffect(() => {
-    if (!token) return undefined
+    if (!token || isAdmin || !isCustomerSession) return undefined
 
     const controller = new AbortController()
 
@@ -85,10 +92,10 @@ export function StoreProvider({ children, token }) {
       })
 
     return () => controller.abort()
-  }, [token])
+  }, [isAdmin, isCustomerSession, token])
 
   useEffect(() => {
-    if (token) return
+    if (token || isAdmin) return
 
     try {
       window.localStorage.setItem(
@@ -100,7 +107,7 @@ export function StoreProvider({ children, token }) {
     } catch {
       // Ignore storage quota errors
     }
-  }, [cart, token])
+  }, [cart, isAdmin, token])
 
   useEffect(() => {
     try {
@@ -133,7 +140,7 @@ export function StoreProvider({ children, token }) {
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
 
   async function addItem(product, quantityToAdd = 1) {
-    if (product.stock < 1) return false
+    if (isAdmin || product.stock < 1) return false
     const quantity = Math.max(1, quantityToAdd)
     setCartError('')
 
@@ -186,7 +193,7 @@ export function StoreProvider({ children, token }) {
   }
 
   async function updateItemQuantity(cartItemId, quantity) {
-    if (quantity < 1) return
+    if (isAdmin || quantity < 1) return
     setCartError('')
 
     if (token) {
@@ -212,6 +219,7 @@ export function StoreProvider({ children, token }) {
   }
 
   async function removeItem(cartItemId) {
+    if (isAdmin) return
     setCartError('')
 
     if (token) {
@@ -229,6 +237,7 @@ export function StoreProvider({ children, token }) {
   }
 
   async function clearCart() {
+    if (isAdmin) return
     if (token) {
       try {
         await clearUserCart(token)
@@ -241,6 +250,9 @@ export function StoreProvider({ children, token }) {
   }
 
   async function checkout(checkoutPayload) {
+    if (isAdmin) {
+      throw new Error('Akun admin tidak dapat melakukan pembelian atau checkout.')
+    }
     if (!token) throw new Error('Masuk ke akun terlebih dahulu untuk checkout.')
 
     const isDirect =
@@ -266,6 +278,7 @@ export function StoreProvider({ children, token }) {
   }
 
   function toggleWishlist(productId) {
+    if (isAdmin) return
     setWishlistIds((currentIds) =>
       currentIds.includes(productId)
         ? currentIds.filter((id) => id !== productId)

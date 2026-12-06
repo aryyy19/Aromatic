@@ -118,11 +118,20 @@ function App() {
 }
 
 function Storefront({ auth, locationSearch, onNavigate, pathname }) {
+  const isAdmin = auth.user?.role === 'admin'
+  const isCustomerSession = Boolean(auth.token && auth.user && !isAdmin)
+
   return (
-    <StoreProvider key={auth.token || 'guest'} token={auth.token}>
+    <StoreProvider
+      isAdmin={isAdmin}
+      isCustomerSession={isCustomerSession}
+      key={`${auth.token || 'guest'}-${auth.user?.role || 'pending'}`}
+      token={auth.token}
+    >
       <CatalogProvider>
         <StorefrontContent
           auth={auth}
+          isAdmin={isAdmin}
           locationSearch={locationSearch}
           onNavigate={onNavigate}
           pathname={pathname}
@@ -132,7 +141,7 @@ function Storefront({ auth, locationSearch, onNavigate, pathname }) {
   )
 }
 
-function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
+function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname }) {
   const catalog = useContext(CatalogContext)
   const {
     addItem,
@@ -186,7 +195,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
   }
 
   async function addToCart(product, quantityToAdd = 1) {
-    if (product.stock < 1) return
+    if (isAdmin || product.stock < 1) return
     const ok = await addItem(product, quantityToAdd)
     if (ok !== false) {
       setCartInitialStep('cart')
@@ -195,7 +204,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
   }
 
   function buyNow(product, quantityToAdd = 1) {
-    if (!product || product.stock < 1) return
+    if (isAdmin || !product || product.stock < 1) return
     const nextDirect = {
       product,
       quantity: Math.max(1, Number(quantityToAdd) || 1),
@@ -245,16 +254,25 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
       cartCount={cartCount}
       compareCount={compareProducts.length}
       hideBottomNav={isProductDetailRoute || isCheckoutRoute}
+      isAdmin={isAdmin}
       isCompareActive={isCompareRoute}
       onCartOpen={() => {
+        if (isAdmin) return
         setCartInitialStep('cart')
         setIsCartOpen(true)
       }}
       onCompareOpen={() => onNavigate('/compare')}
       onLoginClick={() => onNavigate('/login')}
+      onOpenAdmin={() => onNavigate('/admin')}
       onProfileOpen={() => onNavigate('/profile')}
       onSelectCategory={handleSelectCategoryFromHeader}
-      onTabChange={handleTabChange}
+      onTabChange={(nextTab) => {
+        if (isAdmin && nextTab === 'wishlist') {
+          handleTabChange('home')
+          return
+        }
+        handleTabChange(nextTab)
+      }}
       user={auth.user}
       wishlistCount={wishlistIds.length}
     >
@@ -263,6 +281,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
           catalogProducts={catalog.products}
           compareNotice={compareNotice}
           compareProducts={compareProducts}
+          isAdmin={isAdmin}
           onAddToCart={addToCart}
           onBack={() => onNavigate('/')}
           onBuyNow={buyNow}
@@ -276,6 +295,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
           cart={cart}
           checkoutMode={checkoutMode}
           directItem={directCheckoutItem}
+          isAdmin={isAdmin}
           isAuthenticated={auth.isAuthenticated}
           key={`${checkoutMode}-${auth.user?.id || 'guest'}`}
           onBack={() => {
@@ -295,6 +315,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
                 : '/checkout'
             onNavigate(`/login?redirect=${encodeURIComponent(target)}`)
           }}
+          onOpenAdmin={() => onNavigate('/admin')}
           onUpdateDirectQuantity={updateDirectQuantity}
           user={auth.user}
         />
@@ -310,12 +331,13 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
           onLogout={auth.logout}
           onOpenAdmin={() => onNavigate('/admin')}
           onOpenCart={() => {
+            if (isAdmin) return
             setCartInitialStep('cart')
             setIsCartOpen(true)
           }}
           onProductOpen={openProductPage}
           onToggleCompare={compareProduct}
-          onToggleWishlist={toggleWishlist}
+          onToggleWishlist={isAdmin ? undefined : toggleWishlist}
           token={auth.token}
           user={auth.user}
           wishlistIds={wishlistIds}
@@ -324,20 +346,25 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
         <ProductDetailPage
           catalogProducts={catalog.products}
           compareIds={compareIds}
+          isAdmin={isAdmin}
           onAddToCart={addToCart}
           onBack={() => onNavigate('/')}
           onBuyNow={buyNow}
+          onOpenAdmin={() => onNavigate('/admin')}
           onProductOpen={openProductPage}
           onToggleCompare={compareProduct}
-          onToggleWishlist={toggleWishlist}
+          onToggleWishlist={isAdmin ? undefined : toggleWishlist}
           productIdentifier={productIdentifier}
           wishlistIds={wishlistIds}
         />
       ) : (
         <HomePage
-          activeTab={activeTab}
+          activeTab={isAdmin && activeTab === 'wishlist' ? 'home' : activeTab}
           catalog={catalog}
           compareIds={compareIds}
+          onAddToCart={isAdmin ? undefined : addToCart}
+          onOpenCompare={() => onNavigate('/compare')}
+          onOpenExplore={() => handleTabChange('explore')}
           onProductOpen={openProductPage}
           onShowAllBestSellers={() => {
             if (activeTab !== 'home') {
@@ -348,7 +375,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
             }
           }}
           onToggleCompare={compareProduct}
-          onToggleWishlist={toggleWishlist}
+          onToggleWishlist={isAdmin ? undefined : toggleWishlist}
           showAllHome={showAllHome}
           wishlistIds={wishlistIds}
         />
@@ -365,7 +392,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
         />
       )}
 
-      {isCartOpen && (
+      {!isAdmin && isCartOpen && (
         <CartDrawer
           cart={cart}
           cartError={cartError}

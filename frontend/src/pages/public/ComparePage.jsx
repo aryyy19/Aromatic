@@ -22,6 +22,7 @@ export default function ComparePage({
   catalogProducts = [],
   compareNotice,
   compareProducts = [],
+  isAdmin = false,
   onAddToCart,
   onBack,
   onBuyNow,
@@ -449,14 +450,16 @@ export default function ComparePage({
                 >
                   Detail
                 </button>
-                <button
-                  className="h-10 rounded-xl bg-[#6b43a8] px-4 text-xs font-bold text-white transition-colors hover:bg-[#57348f] disabled:opacity-50"
-                  disabled={Number(recommendedProduct.stock) < 1}
-                  onClick={() => onBuyNow(recommendedProduct, 1)}
-                  type="button"
-                >
-                  Beli
-                </button>
+                {!isAdmin && (
+                  <button
+                    className="h-10 rounded-xl bg-[#6b43a8] px-4 text-xs font-bold text-white transition-colors hover:bg-[#57348f] disabled:opacity-50"
+                    disabled={Number(recommendedProduct.stock) < 1}
+                    onClick={() => onBuyNow(recommendedProduct, 1)}
+                    type="button"
+                  >
+                    Beli
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -552,40 +555,42 @@ export default function ComparePage({
               ))}
 
               {/* Action Row */}
-              <tr className="bg-[#fcfbfe]">
-                <th className="px-4 py-4 text-xs font-bold text-[#6e677a]">
-                  Aksi Cepat
-                </th>
-                {enrichedItems.map((product) => {
-                  const isOutOfStock = Number(product.stock) < 1
-                  return (
-                    <td className="px-4 py-4" key={product.id}>
-                      <div className="flex gap-2">
-                        <button
-                          aria-label={`Masukkan ${product.name} ke keranjang`}
-                          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#6b43a8] bg-[#f4effa] px-2.5 text-xs font-bold text-[#633e9e] transition-colors hover:bg-[#eae0f6] disabled:opacity-50"
-                          disabled={isOutOfStock}
-                          onClick={() => onAddToCart(product, 1)}
-                          type="button"
-                        >
-                          <Icon name="cart" size={15} />
-                          <span>Keranjang</span>
-                        </button>
-                        <button
-                          aria-label={`Beli ${product.name} langsung`}
-                          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6b43a8] px-2.5 text-xs font-bold text-white transition-colors hover:bg-[#57348f] disabled:opacity-50"
-                          disabled={isOutOfStock}
-                          onClick={() => onBuyNow(product, 1)}
-                          type="button"
-                        >
-                          <Icon name="bag" size={15} />
-                          <span>Beli</span>
-                        </button>
-                      </div>
-                    </td>
-                  )
-                })}
-              </tr>
+              {!isAdmin && (
+                <tr className="bg-[#fcfbfe]">
+                  <th className="px-4 py-4 text-xs font-bold text-[#6e677a]">
+                    Aksi Cepat
+                  </th>
+                  {enrichedItems.map((product) => {
+                    const isOutOfStock = Number(product.stock) < 1
+                    return (
+                      <td className="px-4 py-4" key={product.id}>
+                        <div className="flex gap-2">
+                          <button
+                            aria-label={`Masukkan ${product.name} ke keranjang`}
+                            className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#6b43a8] bg-[#f4effa] px-2.5 text-xs font-bold text-[#633e9e] transition-colors hover:bg-[#eae0f6] disabled:opacity-50"
+                            disabled={isOutOfStock}
+                            onClick={() => onAddToCart(product, 1)}
+                            type="button"
+                          >
+                            <Icon name="cart" size={15} />
+                            <span>Keranjang</span>
+                          </button>
+                          <button
+                            aria-label={`Beli ${product.name} langsung`}
+                            className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6b43a8] px-2.5 text-xs font-bold text-white transition-colors hover:bg-[#57348f] disabled:opacity-50"
+                            disabled={isOutOfStock}
+                            onClick={() => onBuyNow(product, 1)}
+                            type="button"
+                          >
+                            <Icon name="bag" size={15} />
+                            <span>Beli</span>
+                          </button>
+                        </div>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

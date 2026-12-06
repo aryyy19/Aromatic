@@ -12,10 +12,12 @@ export default function StoreHeader({
   activeTab,
   cartCount,
   compareCount = 0,
+  isAdmin = false,
   isCompareActive = false,
   onCartOpen,
   onCompareOpen,
   onLoginClick,
+  onOpenAdmin,
   onProfileOpen,
   onSelectCategory,
   onTabChange,
@@ -63,7 +65,14 @@ export default function StoreHeader({
           {[
             { id: 'home', label: 'Beranda' },
             { id: 'explore', label: 'Jelajahi' },
-            { id: 'wishlist', label: `Favorit${wishlistCount > 0 ? ` (${wishlistCount})` : ''}` },
+            ...(!isAdmin
+              ? [
+                  {
+                    id: 'wishlist',
+                    label: `Favorit${wishlistCount > 0 ? ` (${wishlistCount})` : ''}`,
+                  },
+                ]
+              : []),
           ].map((item) => {
             const isActive = activeTab === item.id
             return (
@@ -114,19 +123,30 @@ export default function StoreHeader({
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#6b43a8] ring-2 ring-white" />
           </button>
 
-          {/* Desktop Cart Button */}
-          <button
-            aria-label={`Buka keranjang, ${cartCount} item`}
-            className="hidden items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#2c233d] md:inline-flex"
-            onClick={onCartOpen}
-            type="button"
-          >
-            <Icon name="cart" size={18} />
-            <span>Keranjang</span>
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6b43a8] px-1.5 text-xs font-bold tabular-nums text-white">
-              {cartCount}
-            </span>
-          </button>
+          {/* Desktop Cart OR Admin Panel Button */}
+          {isAdmin ? (
+            <button
+              className="hidden items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#2c233d] md:inline-flex"
+              onClick={onOpenAdmin}
+              type="button"
+            >
+              <Icon name="shield" size={17} />
+              <span>Panel Admin</span>
+            </button>
+          ) : (
+            <button
+              aria-label={`Buka keranjang, ${cartCount} item`}
+              className="hidden items-center gap-2 rounded-full bg-[#181322] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#2c233d] md:inline-flex"
+              onClick={onCartOpen}
+              type="button"
+            >
+              <Icon name="cart" size={18} />
+              <span>Keranjang</span>
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6b43a8] px-1.5 text-xs font-bold tabular-nums text-white">
+                {cartCount}
+              </span>
+            </button>
+          )}
 
           {/* Masuk / Profil Button right beside Keranjang */}
           {user ? (
@@ -218,7 +238,9 @@ export default function StoreHeader({
             {[
               { id: 'home', label: 'Beranda' },
               { id: 'explore', label: 'Jelajahi Aroma' },
-              { id: 'wishlist', label: `Favorit (${wishlistCount})` },
+              ...(!isAdmin
+                ? [{ id: 'wishlist', label: `Favorit (${wishlistCount})` }]
+                : []),
             ].map((item) => (
               <button
                 key={item.id}
@@ -248,16 +270,30 @@ export default function StoreHeader({
                 Bandingkan Produk ({compareCount})
               </button>
             )}
-            <button
-              className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#181322] hover:bg-[#faf7fd]"
-              onClick={() => {
-                setIsMenuOpen(false)
-                onCartOpen()
-              }}
-              type="button"
-            >
-              Keranjang Belanja ({cartCount})
-            </button>
+            {isAdmin ? (
+              <button
+                className="flex items-center gap-2 rounded-xl bg-[#181322] px-3.5 py-2.5 text-left text-sm font-semibold text-white hover:bg-[#2c233d]"
+                onClick={() => {
+                  setIsMenuOpen(false)
+                  onOpenAdmin?.()
+                }}
+                type="button"
+              >
+                <Icon name="shield" size={16} />
+                <span>Buka Panel Admin</span>
+              </button>
+            ) : (
+              <button
+                className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#181322] hover:bg-[#faf7fd]"
+                onClick={() => {
+                  setIsMenuOpen(false)
+                  onCartOpen()
+                }}
+                type="button"
+              >
+                Keranjang Belanja ({cartCount})
+              </button>
+            )}
             <button
               className="rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-[#633e9e] hover:bg-[#f3edf9]"
               onClick={() => {
