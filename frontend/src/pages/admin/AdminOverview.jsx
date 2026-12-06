@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import ProductImage from '../../components/catalog/ProductImage'
-import formatPrice from '../../components/common/formatPrice'
-import { getAdminStats } from '../../api/adminApi'
+import Icon from '../../components/admin/AdminIcon'
+import ProductImage from '../../components/admin/ProductImage'
+import formatPrice from '../../components/admin/formatPrice'
+import { useProducts } from '../../utils/ProductContext'
 import {
   AlertMessage,
   LoadingState,
@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
 
+// Fungsi formatDate menangani satu langkah pada fitur terkait.
 function formatDate(value) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia'
@@ -34,6 +35,7 @@ export default function AdminOverview({
   onNavigate,
   token,
 }) {
+  const productApi = useProducts()
   const [stats, setStats] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -42,7 +44,7 @@ export default function AdminOverview({
   const loadStats = useCallback(
     async (signal) => {
       try {
-        const response = await getAdminStats(token, signal)
+        const response = await productApi.getAdminStats(token, signal)
         if (!signal.aborted) {
           setStats(response.data)
         }
@@ -56,7 +58,7 @@ export default function AdminOverview({
         }
       }
     },
-    [token],
+    [productApi, token],
   )
 
   useEffect(() => {

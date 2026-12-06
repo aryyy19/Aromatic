@@ -1,9 +1,5 @@
-import { useEffect, useState } from 'react'
-import {
-  deleteAdminCategory,
-  getAdminCategories,
-  saveAdminCategory,
-} from '../../api/adminApi'
+import { useCallback, useEffect, useState } from 'react'
+import { useCategories } from '../../utils/CategoryContext'
 import {
   AlertMessage,
   EmptyState,
@@ -15,6 +11,8 @@ import {
 } from '../../components/admin/AdminShared'
 
 export default function CategoryManagement({ token }) {
+  const categoryApi = useCategories()
+  const loadCategories = useCallback((signal) => categoryApi.loadAdminCategories(token, signal), [categoryApi, token])
   const [categories, setCategories] = useState([])
   const [categoryName, setCategoryName] = useState('')
   const [categoryToEdit, setCategoryToEdit] = useState(null)
@@ -27,7 +25,7 @@ export default function CategoryManagement({ token }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    getAdminCategories(token, controller.signal)
+    loadCategories(controller.signal)
       .then((response) => setCategories(response.data))
       .catch((requestError) => {
         if (requestError.name !== 'AbortError') setError(requestError.message)
@@ -37,16 +35,17 @@ export default function CategoryManagement({ token }) {
       })
 
     return () => controller.abort()
-  }, [reloadKey, token])
+  }, [loadCategories, reloadKey])
 
-  async function handleSubmit(event) {
+  // Fungsi handleSubmit menangani satu langkah pada fitur terkait.
+async function handleSubmit(event) {
     event.preventDefault()
     setIsSaving(true)
     setError('')
     setNotice('')
 
     try {
-      await saveAdminCategory(token, categoryName.trim(), categoryToEdit?.id)
+      await categoryApi.saveCategory({ token, name: categoryName.trim(), categoryId: categoryToEdit?.id })
       setNotice(categoryToEdit ? 'Kategori berhasil diperbarui.' : 'Kategori berhasil ditambahkan.')
       setCategoryName('')
       setCategoryToEdit(null)
@@ -59,13 +58,14 @@ export default function CategoryManagement({ token }) {
     }
   }
 
-  async function handleDelete(category) {
+  // Fungsi handleDelete menangani satu langkah pada fitur terkait.
+async function handleDelete(category) {
     if (!window.confirm(`Hapus kategori "${category.name}"?`)) return
 
     setError('')
     setNotice('')
     try {
-      await deleteAdminCategory(token, category.id)
+      await categoryApi.deleteCategory({ token, categoryId: category.id })
       setNotice('Kategori berhasil dihapus.')
       setIsLoading(true)
       setReloadKey((key) => key + 1)

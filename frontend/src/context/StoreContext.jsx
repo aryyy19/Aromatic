@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react'
-import {
-  addUserCartItem,
-  checkoutUserCart,
-  clearUserCart,
-  getUserCart,
-  removeUserCartItem,
-  updateUserCartItem,
-} from '../api/authApi'
-import { StoreContext } from './storeState'
+import { useCart } from '../utils/CartContext'
+import { StoreContext } from '../utils/CartState'
 
 const WISHLIST_STORAGE_KEY = 'perfume_store_wishlist'
 const GUEST_CART_STORAGE_KEY = 'perfume_store_guest_cart'
 const COMPARE_STORAGE_KEY = 'aromatic_compare_products'
 const MAX_COMPARE_ITEMS = 2
 
+// Fungsi readStoredJson menangani satu langkah pada fitur terkait.
 function readStoredJson(key, fallback) {
   try {
     const raw = window.localStorage.getItem(key)
@@ -23,6 +17,7 @@ function readStoredJson(key, fallback) {
   }
 }
 
+// Fungsi normalizeApiCartItem menangani satu langkah pada fitur terkait.
 function normalizeApiCartItem(item) {
   return {
     cartItemId: item.id,
@@ -31,6 +26,7 @@ function normalizeApiCartItem(item) {
   }
 }
 
+// Fungsi normalizeGuestCart menangani satu langkah pada fitur terkait.
 function normalizeGuestCart(items) {
   if (!Array.isArray(items)) return []
 
@@ -43,13 +39,14 @@ function normalizeGuestCart(items) {
     }))
 }
 
-export function StoreProvider({
+function StoreProvider({
   children,
   isAdmin = false,
   isCustomerSession = false,
   token,
 }) {
-  const [cart, setCart] = useState(() =>
+  const cartApi = useCart()
+  const [localCart, setCart] = useState(() =>
     token || isAdmin
       ? []
       : normalizeGuestCart(readStoredJson(GUEST_CART_STORAGE_KEY, [])),
@@ -64,35 +61,7 @@ export function StoreProvider({
       : []
   })
   const [compareNotice, setCompareNotice] = useState('')
-  const [isCartLoading, setIsCartLoading] = useState(
-    Boolean(token && !isAdmin && isCustomerSession),
-  )
   const [cartError, setCartError] = useState('')
-
-  useEffect(() => {
-    if (!token || isAdmin || !isCustomerSession) return undefined
-
-    const controller = new AbortController()
-
-    getUserCart(token, controller.signal)
-      .then((response) => {
-        if (!controller.signal.aborted) {
-          setCart(
-            Array.isArray(response.data)
-              ? response.data.map(normalizeApiCartItem)
-              : [],
-          )
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setCartError(error.message)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsCartLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [isAdmin, isCustomerSession, token])
 
   useEffect(() => {
     if (token || isAdmin) return
@@ -101,13 +70,13 @@ export function StoreProvider({
       window.localStorage.setItem(
         GUEST_CART_STORAGE_KEY,
         JSON.stringify(
-          cart.map(({ product, quantity }) => ({ product, quantity })),
+        localCart.map(({ product, quantity }) => ({ product, quantity })),
         ),
       )
     } catch {
       // Ignore storage quota errors
     }
-  }, [cart, isAdmin, token])
+  }, [localCart, isAdmin, token])
 
   useEffect(() => {
     try {
@@ -137,23 +106,22 @@ export function StoreProvider({
     return () => window.clearTimeout(timer)
   }, [compareNotice])
 
+  const cart = token && !isAdmin && isCustomerSession
+    ? cartApi.serverCart.map(normalizeApiCartItem)
+    : localCart
+  const isCartLoading = Boolean(token && !isAdmin && isCustomerSession && cartApi.isServerCartLoading)
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
 
-  async function addItem(product, quantityToAdd = 1) {
+  // Fungsi addItem menangani satu langkah pada fitur terkait.
+async function addItem(product, quantityToAdd = 1) {
     if (isAdmin || product.stock < 1) return false
     const quantity = Math.max(1, quantityToAdd)
     setCartError('')
 
     try {
       if (token) {
-        const response = await addUserCartItem(token, product.id, quantity)
-        const updatedItem = normalizeApiCartItem(response.data)
-        setCart((currentCart) => [
-          ...currentCart.filter(
-            (item) => item.cartItemId !== updatedItem.cartItemId,
-          ),
-          updatedItem,
-        ])
+        const response = await cartApi.addUserCartItem({ productId: product.id, quantity })
+        void response
         return true
       }
 
@@ -192,19 +160,14 @@ export function StoreProvider({
     }
   }
 
-  async function updateItemQuantity(cartItemId, quantity) {
+  // Fungsi updateItemQuantity menangani satu langkah pada fitur terkait.
+async function updateItemQuantity(cartItemId, quantity) {
     if (isAdmin || quantity < 1) return
     setCartError('')
 
     if (token) {
       try {
-        const response = await updateUserCartItem(token, cartItemId, quantity)
-        const updatedItem = normalizeApiCartItem(response.data)
-        setCart((currentCart) =>
-          currentCart.map((item) =>
-            item.cartItemId === cartItemId ? updatedItem : item,
-          ),
-        )
+        await cartApi.updateUserCartItem({ itemId: cartItemId, quantity })
       } catch (error) {
         setCartError(error.message)
       }
@@ -218,13 +181,14 @@ export function StoreProvider({
     )
   }
 
-  async function removeItem(cartItemId) {
+  // Fungsi removeItem menangani satu langkah pada fitur terkait.
+async function removeItem(cartItemId) {
     if (isAdmin) return
     setCartError('')
 
     if (token) {
       try {
-        await removeUserCartItem(token, cartItemId)
+        await cartApi.removeUserCartItem(cartItemId)
       } catch (error) {
         setCartError(error.message)
         return
@@ -236,11 +200,12 @@ export function StoreProvider({
     )
   }
 
+  // Fungsi clearCart menangani satu langkah pada fitur terkait.
   async function clearCart() {
     if (isAdmin) return
     if (token) {
       try {
-        await clearUserCart(token)
+        await cartApi.clearUserCart()
       } catch (error) {
         setCartError(error.message)
         return
@@ -249,23 +214,16 @@ export function StoreProvider({
     setCart([])
   }
 
-  async function checkout(checkoutPayload) {
+  // Fungsi checkout menangani satu langkah pada fitur terkait.
+async function checkout(checkoutPayload) {
     if (isAdmin) {
       throw new Error('Akun admin tidak dapat melakukan pembelian atau checkout.')
     }
     if (!token) throw new Error('Masuk ke akun terlebih dahulu untuk checkout.')
 
-    const isDirect =
-      typeof checkoutPayload === 'object' &&
-      Array.isArray(checkoutPayload?.items) &&
-      checkoutPayload.items.length > 0
-
     setCartError('')
     try {
-      const response = await checkoutUserCart(token, checkoutPayload)
-      if (!isDirect) {
-        setCart([])
-      }
+      const response = await cartApi.checkoutUserCart(checkoutPayload)
       return response.data
     } catch (error) {
       setCartError(error.message)
@@ -273,11 +231,13 @@ export function StoreProvider({
     }
   }
 
-  function clearCartError() {
+  // Fungsi clearCartError menangani satu langkah pada fitur terkait.
+function clearCartError() {
     setCartError('')
   }
 
-  function toggleWishlist(productId) {
+  // Fungsi toggleWishlist menangani satu langkah pada fitur terkait.
+function toggleWishlist(productId) {
     if (isAdmin) return
     setWishlistIds((currentIds) =>
       currentIds.includes(productId)
@@ -286,7 +246,8 @@ export function StoreProvider({
     )
   }
 
-  function toggleCompare(product) {
+  // Fungsi toggleCompare menangani satu langkah pada fitur terkait.
+function toggleCompare(product) {
     if (!product?.id) return
     setCompareProducts((current) => {
       const exists = current.some((item) => item.id === product.id)
@@ -303,7 +264,8 @@ export function StoreProvider({
     })
   }
 
-  function selectForCompare(product) {
+  // Fungsi selectForCompare menangani satu langkah pada fitur terkait.
+function selectForCompare(product) {
     if (!product?.id) return
     setCompareNotice('')
     setCompareProducts((current) => {
@@ -317,14 +279,16 @@ export function StoreProvider({
     })
   }
 
-  function removeCompare(productId) {
+  // Fungsi removeCompare menangani satu langkah pada fitur terkait.
+function removeCompare(productId) {
     setCompareNotice('')
     setCompareProducts((current) =>
       current.filter((item) => item.id !== productId),
     )
   }
 
-  function clearCompare() {
+  // Fungsi clearCompare menangani satu langkah pada fitur terkait.
+function clearCompare() {
     setCompareNotice('')
     setCompareProducts([])
   }
@@ -352,3 +316,5 @@ export function StoreProvider({
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
+
+export { StoreProvider }

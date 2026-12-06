@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import AdminLayout from '../../layouts/AdminLayout'
+import AdminLayout from '../../layouts/admin/AdminLayout'
 import AdminOverview from './AdminOverview'
 import CategoryManagement from './CategoryManagement'
 import OrderManagement from './OrderManagement'
@@ -18,6 +18,7 @@ const ADMIN_TITLES = {
   orders: 'Pesanan',
 }
 
+// Fungsi resolveAdminRoute menangani satu langkah pada fitur terkait.
 function resolveAdminRoute(pathname = '/admin') {
   if (pathname === '/admin/products/new') {
     return { view: 'product-new', navId: 'products', productId: null }
@@ -69,35 +70,41 @@ export default function AdminApp({ auth, onNavigate, pathname = '/admin' }) {
       'Panel admin Aromatic untuk mengelola produk, galeri, kategori, pesanan, dan statistik penjualan.',
   })
 
-  async function handleLogout() {
+  // Fungsi handleLogout menangani satu langkah pada fitur terkait.
+async function handleLogout() {
     await auth.logout()
     onNavigate('/login')
   }
 
-  function handleNavigateSection(sectionId) {
+  // Fungsi handleNavigateSection menangani satu langkah pada fitur terkait.
+function handleNavigateSection(sectionId) {
     setFlashNotice('')
     onNavigate(SECTION_PATHS[sectionId] || '/admin')
   }
 
-  function handleAddProduct(fromSection = 'products') {
+  // Fungsi handleAddProduct menangani satu langkah pada fitur terkait.
+function handleAddProduct(fromSection = 'products') {
     setFlashNotice('')
     setEditingProduct(null)
     setReturnSection(fromSection)
     onNavigate('/admin/products/new')
   }
 
-  function handleEditProduct(product, fromSection = 'products') {
+  // Fungsi handleEditProduct menangani satu langkah pada fitur terkait.
+function handleEditProduct(product, fromSection = 'products') {
     setFlashNotice('')
     setEditingProduct(product)
     setReturnSection(fromSection)
     onNavigate(`/admin/products/${product.id}/edit`)
   }
 
-  function handleFormCancel() {
+  // Fungsi handleFormCancel menangani satu langkah pada fitur terkait.
+function handleFormCancel() {
     onNavigate(SECTION_PATHS[returnSection] || '/admin/products')
   }
 
-  function handleFormSaved(_, message) {
+  // Fungsi handleFormSaved menangani satu langkah pada fitur terkait.
+function handleFormSaved(_, message) {
     setEditingProduct(null)
     setFlashNotice(message)
     onNavigate(SECTION_PATHS[returnSection] || '/admin/products')
