@@ -398,7 +398,7 @@ export default function HomePage({
         </section>
       ) : (
         <>
-          {/* Section 1: Best Sellers */}
+          {/* Section 1: Best Sellers 1*/}
           <section aria-labelledby="best-sellers-heading" id="products">
             <div className="flex items-center justify-between gap-3">
               <div>
