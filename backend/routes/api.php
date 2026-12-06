@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\ChatbotController;
+use App\Http\Controllers\Api\CompareAiController;
 
 
 /*
@@ -36,6 +37,9 @@ Route::get('/faqs/{id}', [FaqController::class, 'show']);
 
 // Chatbot
 Route::post('/chatbot', [ChatbotController::class, 'chat']);
+
+// Rekomendasi AI perbandingan produk (Gemini hemat token)
+Route::post('/compare/recommend', [CompareAiController::class, 'recommend']);
 
 
 /*

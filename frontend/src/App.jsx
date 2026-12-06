@@ -147,6 +147,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
     isCartLoading,
     removeCompare,
     removeItem,
+    selectForCompare,
     toggleCompare,
     toggleWishlist,
     updateItemQuantity,
@@ -176,6 +177,12 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
     if (!product) return
     const identifier = product.slug || product.id
     onNavigate(`/product/${encodeURIComponent(identifier)}`)
+  }
+
+  function compareProduct(product) {
+    if (!product) return
+    selectForCompare(product)
+    onNavigate('/compare')
   }
 
   async function addToCart(product, quantityToAdd = 1) {
@@ -307,7 +314,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
             setIsCartOpen(true)
           }}
           onProductOpen={openProductPage}
-          onToggleCompare={toggleCompare}
+          onToggleCompare={compareProduct}
           onToggleWishlist={toggleWishlist}
           token={auth.token}
           user={auth.user}
@@ -321,7 +328,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
           onBack={() => onNavigate('/')}
           onBuyNow={buyNow}
           onProductOpen={openProductPage}
-          onToggleCompare={toggleCompare}
+          onToggleCompare={compareProduct}
           onToggleWishlist={toggleWishlist}
           productIdentifier={productIdentifier}
           wishlistIds={wishlistIds}
@@ -340,7 +347,7 @@ function StorefrontContent({ auth, locationSearch, onNavigate, pathname }) {
               setShowAllHome((prev) => !prev)
             }
           }}
-          onToggleCompare={toggleCompare}
+          onToggleCompare={compareProduct}
           onToggleWishlist={toggleWishlist}
           showAllHome={showAllHome}
           wishlistIds={wishlistIds}

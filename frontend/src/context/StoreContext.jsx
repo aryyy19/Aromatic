@@ -12,7 +12,7 @@ import { StoreContext } from './storeState'
 const WISHLIST_STORAGE_KEY = 'perfume_store_wishlist'
 const GUEST_CART_STORAGE_KEY = 'perfume_store_guest_cart'
 const COMPARE_STORAGE_KEY = 'aromatic_compare_products'
-const MAX_COMPARE_ITEMS = 3
+const MAX_COMPARE_ITEMS = 2
 
 function readStoredJson(key, fallback) {
   try {
@@ -290,6 +290,20 @@ export function StoreProvider({ children, token }) {
     })
   }
 
+  function selectForCompare(product) {
+    if (!product?.id) return
+    setCompareNotice('')
+    setCompareProducts((current) => {
+      if (current.some((item) => item.id === product.id)) {
+        return current
+      }
+      if (current.length >= MAX_COMPARE_ITEMS) {
+        return [...current.slice(1), product]
+      }
+      return [...current, product]
+    })
+  }
+
   function removeCompare(productId) {
     setCompareNotice('')
     setCompareProducts((current) =>
@@ -316,6 +330,7 @@ export function StoreProvider({ children, token }) {
     isCartLoading,
     removeCompare,
     removeItem,
+    selectForCompare,
     toggleCompare,
     toggleWishlist,
     updateItemQuantity,

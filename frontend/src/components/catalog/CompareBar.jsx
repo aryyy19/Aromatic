@@ -52,7 +52,7 @@ export default function CompareBar({
             ))}
 
             <span className="shrink-0 text-[11px] font-semibold text-[#6e677a]">
-              {compareProducts.length}/3 dipilih
+              {compareProducts.length}/2 dipilih
             </span>
           </div>
 
