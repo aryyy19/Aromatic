@@ -154,10 +154,19 @@ export function saveAdminProduct(
   }
 
   const {
+    clearImage = false,
     galleryFiles = [],
+    galleryUrls = [],
+    imageUrl = '',
     retainedGallery = [],
     syncGallery = false,
   } = galleryOptions
+
+  if (imageUrl) {
+    body.append('image_url', imageUrl)
+  } else if (clearImage) {
+    body.append('clear_image', '1')
+  }
 
   if (syncGallery) {
     body.append('sync_gallery', '1')
@@ -168,6 +177,10 @@ export function saveAdminProduct(
 
   galleryFiles.forEach((file) => {
     body.append('gallery_images[]', file)
+  })
+
+  galleryUrls.forEach((url) => {
+    body.append('gallery_urls[]', url)
   })
 
   const path = productId ? `/admin/products/${productId}` : '/admin/products'

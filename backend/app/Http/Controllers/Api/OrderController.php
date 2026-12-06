@@ -220,7 +220,7 @@ class OrderController extends Controller
                     'id' => (int) $row->id,
                     'name' => $row->name,
                     'brand' => $row->brand,
-                    'image' => $row->image ? asset('storage/' . $row->image) : null,
+                    'image' => Product::resolveImageUrl($row->image),
                     'stock' => (int) $row->stock,
                     'total_sold' => (int) $row->total_sold,
                     'total_revenue' => (float) $row->total_revenue,
@@ -242,7 +242,7 @@ class OrderController extends Controller
                     'category' => $product->category?->name,
                     'stock' => (int) $product->stock,
                     'is_active' => (bool) $product->is_active,
-                    'image' => $product->image ? asset('storage/' . $product->image) : null,
+                    'image' => Product::resolveImageUrl($product->image),
                 ];
             })
             ->values();

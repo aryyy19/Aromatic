@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon from '../components/common/Icon'
 
 const navigation = [
@@ -16,123 +17,168 @@ export default function AdminLayout({
   onNavigate,
   user,
 }) {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  function handleSelectPage(pageId) {
+    onNavigate(pageId)
+    setIsMobileMenuOpen(false)
+  }
+
   return (
     <div className="min-h-screen bg-[#faf8fd] text-[#181322]">
-      <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-[#eae2f3] bg-white px-5 py-6 lg:flex">
-        <a
-          className="text-lg font-extrabold tracking-tight text-[#181322]"
-          href="/"
-        >
-          Aromatic
-        </a>
-        <p className="mt-1 text-xs text-[#6e677a]">Panel pengelolaan</p>
-
-        <nav aria-label="Navigasi admin" className="mt-8 space-y-1">
-          {navigation.map((item) => (
+      <header className="sticky top-0 z-30 border-b border-[#eae2f3] bg-white/95 backdrop-blur-xs">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
             <button
-              aria-current={activePage === item.id ? 'page' : undefined}
-              className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${
-                activePage === item.id
-                  ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
-                  : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
-              }`}
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
+              aria-controls="admin-mobile-nav"
+              aria-expanded={isMobileMenuOpen}
+              aria-label={isMobileMenuOpen ? 'Tutup menu admin' : 'Buka menu admin'}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#eae2f3] text-[#181322] transition-colors hover:bg-[#f4effa] lg:hidden"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               type="button"
             >
-              <Icon name={item.icon} size={18} />
-              {item.label}
+              <Icon name={isMobileMenuOpen ? 'close' : 'menu'} size={20} />
             </button>
-          ))}
-        </nav>
 
-        <div className="mt-auto border-t border-[#eae2f3] pt-5">
-          <p className="truncate text-sm font-medium text-[#181322]">
-            {user?.name}
-          </p>
-          <p className="mt-1 truncate text-xs text-[#6e677a]">{user?.email}</p>
-          <button
-            className="mt-4 min-h-10 w-full rounded-lg border border-[#eae2f3] px-3 text-sm text-[#6e677a] transition-colors hover:bg-[#faf7fd] hover:text-[#181322]"
-            onClick={onLogout}
-            type="button"
-          >
-            Keluar
-          </button>
-        </div>
-      </aside>
-
-      <div className="lg:pl-[248px]">
-        <header className="border-b border-[#eae2f3] bg-white px-4 py-4 sm:px-8">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <a
-                className="text-lg font-extrabold tracking-tight text-[#181322] lg:hidden"
-                href="/"
-              >
-                Aromatic
-              </a>
-              <p className="hidden text-sm text-[#6e677a] lg:block">
-                Panel admin
-              </p>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              {onAddProduct && (
-                <button
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#6b43a8] px-3 text-xs font-bold text-white transition-colors hover:bg-[#57348f] sm:min-h-10 sm:px-3.5 sm:text-sm"
-                  onClick={onAddProduct}
-                  type="button"
-                >
-                  <Icon name="plus" size={15} />
-                  <span className="hidden sm:inline">Tambah produk</span>
-                  <span className="sm:hidden">Produk</span>
-                </button>
-              )}
-              <span className="hidden max-w-48 truncate text-sm text-[#6e677a] md:block">
-                {user?.name}
+            <a
+              className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-[#181322]"
+              href="/"
+            >
+              <span>Aromatic</span>
+              <span className="rounded-full bg-[#f3edf9] px-2.5 py-0.5 text-[11px] font-bold text-[#633e9e]">
+                Admin
               </span>
-              <button
-                className="min-h-10 rounded-lg border border-[#eae2f3] px-3 text-sm text-[#6e677a] transition-colors hover:bg-[#faf7fd] lg:hidden"
-                onClick={onLogout}
-                type="button"
-              >
-                Keluar
-              </button>
-              <a
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[#633e9e] transition-colors hover:bg-[#f4effa]"
-                href="/"
-              >
-                Lihat toko
-              </a>
-            </div>
+            </a>
           </div>
 
           <nav
             aria-label="Navigasi admin"
-            className="mt-4 flex gap-1 overflow-x-auto lg:hidden"
+            className="hidden items-center gap-1 lg:flex"
           >
-            {navigation.map((item) => (
+            {navigation.map((item) => {
+              const isActive = activePage === item.id
+
+              return (
+                <button
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm transition-colors ${
+                    isActive
+                      ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
+                      : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
+                  }`}
+                  key={item.id}
+                  onClick={() => handleSelectPage(item.id)}
+                  type="button"
+                >
+                  <Icon name={item.icon} size={16} />
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {onAddProduct && (
               <button
-                aria-current={activePage === item.id ? 'page' : undefined}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm transition-colors ${
-                  activePage === item.id
-                    ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
-                    : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
-                }`}
-                key={item.id}
-                onClick={() => onNavigate(item.id)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#6b43a8] px-3 text-xs font-bold text-white transition-colors hover:bg-[#57348f] sm:min-h-10 sm:px-3.5 sm:text-sm"
+                onClick={onAddProduct}
                 type="button"
               >
-                <Icon name={item.icon} size={16} />
-                {item.label}
+                <Icon name="plus" size={15} />
+                <span className="hidden sm:inline">Tambah produk</span>
+                <span className="sm:hidden">Produk</span>
               </button>
-            ))}
-          </nav>
-        </header>
+            )}
 
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          {children}
-        </main>
-      </div>
+            <a
+              className="hidden h-10 items-center rounded-xl px-3 text-sm font-medium text-[#633e9e] transition-colors hover:bg-[#f4effa] lg:inline-flex"
+              href="/"
+            >
+              Lihat toko
+            </a>
+
+            {user?.name && (
+              <span className="hidden max-w-36 truncate rounded-xl bg-[#faf7fd] px-3 py-2 text-xs font-semibold text-[#6e677a] xl:inline-block">
+                {user.name}
+              </span>
+            )}
+
+            <button
+              className="hidden h-10 items-center gap-1.5 rounded-xl border border-[#eae2f3] px-3 text-sm font-medium text-[#6e677a] transition-colors hover:bg-[#faf7fd] hover:text-[#181322] lg:inline-flex"
+              onClick={onLogout}
+              type="button"
+            >
+              <Icon name="logout" size={16} />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+
+        {isMobileMenuOpen && (
+          <div
+            className="border-t border-[#eae2f3] bg-white px-4 pb-4 pt-3 lg:hidden"
+            id="admin-mobile-nav"
+          >
+            <nav aria-label="Navigasi admin mobile" className="space-y-1">
+              {navigation.map((item) => {
+                const isActive = activePage === item.id
+
+                return (
+                  <button
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-left text-sm transition-colors ${
+                      isActive
+                        ? 'bg-[#f3edf9] font-semibold text-[#633e9e]'
+                        : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
+                    }`}
+                    key={item.id}
+                    onClick={() => handleSelectPage(item.id)}
+                    type="button"
+                  >
+                    <Icon name={item.icon} size={18} />
+                    <span>{item.label}</span>
+                  </button>
+                )
+              })}
+            </nav>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#f2ecf9] pt-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#181322]">
+                  {user?.name || 'Admin'}
+                </p>
+                {user?.email && (
+                  <p className="truncate text-xs text-[#6e677a]">{user.email}</p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  className="inline-flex min-h-9 items-center rounded-xl border border-[#eae2f3] px-3 text-xs font-semibold text-[#633e9e] transition-colors hover:bg-[#f4effa]"
+                  href="/"
+                >
+                  Lihat toko
+                </a>
+                <button
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#eae2f3] px-3 text-xs font-semibold text-[#6e677a] transition-colors hover:bg-[#faf7fd] hover:text-[#181322]"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false)
+                    onLogout()
+                  }}
+                  type="button"
+                >
+                  <Icon name="logout" size={14} />
+                  <span>Keluar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {children}
+      </main>
     </div>
   )
 }

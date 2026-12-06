@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from '../../components/common/Icon'
+import ProductImage from '../../components/catalog/ProductImage'
 import formatPrice from '../../components/common/formatPrice'
 import { getAdminCategories, getAdminProducts } from '../../api/adminApi'
 import {
@@ -180,13 +181,9 @@ export default function ProductGalleryPage({
                   className="flex flex-col overflow-hidden rounded-2xl border border-[#eae2f3] bg-white shadow-[0_4px_14px_rgba(24,19,34,0.03)]"
                   key={product.id}
                 >
-                  <div className="relative aspect-[4/3] bg-[#f4effa]">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#f4effa]">
                     {product.image ? (
-                      <img
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                        src={product.image}
-                      />
+                      <ProductImage product={product} />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-[#7c7488]">
                         <Icon name="image" size={26} />
@@ -216,12 +213,12 @@ export default function ProductGalleryPage({
                     <div className="mt-3 flex items-center gap-2">
                       {extraPhotos.length > 0 ? (
                         extraPhotos.slice(0, 4).map((url, idx) => (
-                          <img
-                            alt=""
-                            className="h-10 w-10 rounded-lg border border-[#eae2f3] object-cover"
+                          <div
+                            className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#eae2f3] bg-[#f3edf9]"
                             key={`${url}-${idx}`}
-                            src={url}
-                          />
+                          >
+                            <ProductImage product={product} src={url} />
+                          </div>
                         ))
                       ) : (
                         <span className="text-[11px] text-[#8c839b]">

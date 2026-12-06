@@ -59,10 +59,20 @@ function ProductEditorForm({
 
   const [mainImageFile, setMainImageFile] = useState(null)
   const [mainImagePreview, setMainImagePreview] = useState('')
+  const [mainImageUrl, setMainImageUrl] = useState(() =>
+    initialProduct?.image && /^https?:\/\//i.test(initialProduct.image)
+      ? initialProduct.image
+      : '',
+  )
+  const [clearMainImage, setClearMainImage] = useState(false)
+  const [failedPreviewSrc, setFailedPreviewSrc] = useState('')
   const [retainedGallery, setRetainedGallery] = useState(() =>
     Array.isArray(initialProduct?.gallery) ? initialProduct.gallery : [],
   )
   const [newGalleryItems, setNewGalleryItems] = useState([])
+  const [galleryUrlInput, setGalleryUrlInput] = useState('')
+  const [newGalleryUrls, setNewGalleryUrls] = useState([])
+  const [galleryUrlError, setGalleryUrlError] = useState('')
 
   const [aiHint, setAiHint] = useState('')
   const [isGeneratingAi, setIsGeneratingAi] = useState(false)
@@ -86,6 +96,31 @@ function ProductEditorForm({
     if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
     setMainImageFile(file)
     setMainImagePreview(file ? URL.createObjectURL(file) : '')
+    if (file) {
+      setMainImageUrl('')
+      setClearMainImage(false)
+      setFailedPreviewSrc('')
+    }
+  }
+
+  function handleMainImageUrlChange(value) {
+    setMainImageUrl(value)
+    setFailedPreviewSrc('')
+    if (value.trim()) {
+      if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
+      setMainImageFile(null)
+      setMainImagePreview('')
+      setClearMainImage(false)
+    }
+  }
+
+  function handleClearMainImage() {
+    if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
+    setMainImageFile(null)
+    setMainImagePreview('')
+    setMainImageUrl('')
+    setClearMainImage(true)
+    setFailedPreviewSrc('')
   }
 
   function handleGalleryFilesChange(event) {
@@ -94,7 +129,7 @@ function ProductEditorForm({
 
     const remainingSlots = Math.max(
       0,
-      10 - (retainedGallery.length + newGalleryItems.length),
+      10 - (retainedGallery.length + newGalleryUrls.length + newGalleryItems.length),
     )
     const filesToAdd = selected.slice(0, remainingSlots).map((file, idx) => ({
       id: `${Date.now()}-${idx}-${file.name}`,
@@ -106,8 +141,47 @@ function ProductEditorForm({
     event.target.value = ''
   }
 
+  function handleAddGalleryUrl() {
+    const trimmed = galleryUrlInput.trim()
+    setGalleryUrlError('')
+
+    if (!trimmed) {
+      return
+    }
+
+    let parsedUrl
+    try {
+      parsedUrl = new URL(trimmed)
+    } catch {
+      setGalleryUrlError('URL gambar tidak valid. Awali dengan https:// atau http://')
+      return
+    }
+
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      setGalleryUrlError('Gunakan protokol http:// atau https:// untuk URL gambar.')
+      return
+    }
+
+    if (totalGalleryCount >= 10) {
+      setGalleryUrlError('Maksimal 10 foto galeri per produk.')
+      return
+    }
+
+    if (retainedGallery.includes(trimmed) || newGalleryUrls.includes(trimmed)) {
+      setGalleryUrlError('URL gambar ini sudah ada di galeri produk.')
+      return
+    }
+
+    setNewGalleryUrls((prev) => [...prev, trimmed])
+    setGalleryUrlInput('')
+  }
+
   function removeRetainedPhoto(url) {
     setRetainedGallery((prev) => prev.filter((item) => item !== url))
+  }
+
+  function removeNewGalleryUrl(url) {
+    setNewGalleryUrls((prev) => prev.filter((item) => item !== url))
   }
 
   function removeNewGalleryPhoto(id) {
@@ -169,6 +243,22 @@ function ProductEditorForm({
       fields.volume_ml = volumeMl
     }
 
+    const trimmedMainUrl = mainImageUrl.trim()
+    if (!mainImageFile && trimmedMainUrl) {
+      try {
+        const parsed = new URL(trimmedMainUrl)
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          setSaveError('URL foto utama harus menggunakan protokol http:// atau https://.')
+          setIsSaving(false)
+          return
+        }
+      } catch {
+        setSaveError('Format URL foto utama tidak valid.')
+        setIsSaving(false)
+        return
+      }
+    }
+
     try {
       const result = await saveAdminProduct(
         token,
@@ -176,7 +266,10 @@ function ProductEditorForm({
         mainImageFile,
         initialProduct?.id,
         {
+          clearImage: clearMainImage && !mainImageFile && !trimmedMainUrl,
           galleryFiles: newGalleryItems.map((item) => item.file),
+          galleryUrls: newGalleryUrls,
+          imageUrl: mainImageFile ? '' : trimmedMainUrl,
           retainedGallery,
           syncGallery: Boolean(initialProduct),
         },
@@ -195,8 +288,12 @@ function ProductEditorForm({
     }
   }
 
-  const displayedMainImage = mainImagePreview || initialProduct?.image || ''
-  const totalGalleryCount = retainedGallery.length + newGalleryItems.length
+  const displayedMainImage =
+    mainImagePreview ||
+    mainImageUrl.trim() ||
+    (clearMainImage ? '' : initialProduct?.image || '')
+  const totalGalleryCount =
+    retainedGallery.length + newGalleryUrls.length + newGalleryItems.length
   const numericStock = Number(stock) || 0
 
   return (
@@ -444,36 +541,77 @@ function ProductEditorForm({
 
             {/* Main Cover Photo */}
             <div className="mt-4">
-              <label
-                className="block text-xs font-bold tracking-wide text-[#3d344c] uppercase"
-                htmlFor="product-image-page"
-              >
-                Foto Utama Produk
-              </label>
-              <div className="mt-2 flex flex-col gap-4 rounded-2xl border border-dashed border-[#dfd3ef] bg-[#faf7fd] p-4 sm:flex-row sm:items-center">
-                {displayedMainImage ? (
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  className="block text-xs font-bold tracking-wide text-[#3d344c] uppercase"
+                  htmlFor="product-image-page"
+                >
+                  Foto Utama Produk
+                </label>
+                {displayedMainImage && (
+                  <button
+                    className="text-xs font-semibold text-[#b42c47] hover:underline"
+                    onClick={handleClearMainImage}
+                    type="button"
+                  >
+                    Hapus foto
+                  </button>
+                )}
+              </div>
+              <div className="mt-2 flex flex-col gap-4 rounded-2xl border border-dashed border-[#dfd3ef] bg-[#faf7fd] p-4 sm:flex-row sm:items-start">
+                {displayedMainImage && failedPreviewSrc !== displayedMainImage ? (
                   <img
                     alt="Pratinjau foto utama"
                     className="h-24 w-24 shrink-0 rounded-xl object-cover shadow-xs"
+                    onError={() => setFailedPreviewSrc(displayedMainImage)}
+                    referrerPolicy="no-referrer"
                     src={displayedMainImage}
                   />
                 ) : (
-                  <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-[#f3edf9] text-[11px] text-[#6e677a]">
+                  <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-xl bg-[#f3edf9] px-2 text-center text-[11px] text-[#6e677a]">
                     <Icon name="image" size={20} />
-                    <span>Kosong</span>
+                    <span>
+                      {displayedMainImage && failedPreviewSrc === displayedMainImage
+                        ? 'Gagal muat'
+                        : 'Kosong'}
+                    </span>
                   </div>
                 )}
-                <div className="min-w-0">
-                  <input
-                    accept="image/jpeg,image/png,image/webp"
-                    className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-[#e3d7f3] file:bg-white file:px-3 file:text-xs file:font-bold file:text-[#633e9e]"
-                    id="product-image-page"
-                    onChange={handleMainImageChange}
-                    type="file"
-                  />
-                  <p className="mb-0 mt-1.5 text-xs text-[#6e677a]">
-                    Format JPG, PNG, atau WEBP (maks. 2 MB). Tampil sebagai foto utama di kartu katalog.
-                  </p>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div>
+                    <input
+                      accept="image/jpeg,image/png,image/webp"
+                      className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-[#e3d7f3] file:bg-white file:px-3 file:text-xs file:font-bold file:text-[#633e9e]"
+                      id="product-image-page"
+                      onChange={handleMainImageChange}
+                      type="file"
+                    />
+                    <p className="mb-0 mt-1 text-xs text-[#6e677a]">
+                      Unggah JPG, PNG, atau WEBP (maks. 2 MB), atau tempel URL gambar eksternal di bawah.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-[11px] font-bold tracking-wide text-[#3d344c] uppercase"
+                      htmlFor="product-image-url"
+                    >
+                      URL Gambar Eksternal
+                    </label>
+                    <input
+                      className={`${inputClass} mt-1 text-xs font-normal`}
+                      id="product-image-url"
+                      onChange={(e) => handleMainImageUrlChange(e.target.value)}
+                      placeholder="https://images.unsplash.com/photo-..."
+                      type="url"
+                      value={mainImageUrl}
+                    />
+                    {displayedMainImage && failedPreviewSrc === displayedMainImage && (
+                      <p className="mt-1 text-xs font-medium text-[#b42c47]">
+                        URL gambar gagal dimuat di browser. Pastikan tautan mengarah langsung ke file gambar publik.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -493,7 +631,9 @@ function ProductEditorForm({
               </div>
 
               <div className="mt-2 rounded-2xl border border-[#eae2f3] bg-[#fcfbfe] p-4">
-                {(retainedGallery.length > 0 || newGalleryItems.length > 0) && (
+                {(retainedGallery.length > 0 ||
+                  newGalleryUrls.length > 0 ||
+                  newGalleryItems.length > 0) && (
                   <div className="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
                     {retainedGallery.map((url, idx) => (
                       <div
@@ -503,12 +643,38 @@ function ProductEditorForm({
                         <img
                           alt={`Galeri ${idx + 1}`}
                           className="h-full w-full object-cover"
+                          referrerPolicy="no-referrer"
                           src={url}
                         />
                         <button
                           aria-label={`Hapus foto galeri ${idx + 1}`}
                           className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#181322]/80 text-white transition-colors hover:bg-[#c93b55]"
                           onClick={() => removeRetainedPhoto(url)}
+                          type="button"
+                        >
+                          <Icon name="close" size={12} strokeWidth={2.4} />
+                        </button>
+                      </div>
+                    ))}
+
+                    {newGalleryUrls.map((url, idx) => (
+                      <div
+                        className="group relative aspect-square overflow-hidden rounded-xl border-2 border-[#633e9e] bg-white"
+                        key={`url-${url}`}
+                      >
+                        <img
+                          alt={`URL galeri baru ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                          referrerPolicy="no-referrer"
+                          src={url}
+                        />
+                        <span className="absolute bottom-1 left-1 rounded bg-[#633e9e] px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
+                          URL
+                        </span>
+                        <button
+                          aria-label={`Hapus URL galeri ${idx + 1}`}
+                          className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#181322]/80 text-white transition-colors hover:bg-[#c93b55]"
+                          onClick={() => removeNewGalleryUrl(url)}
                           type="button"
                         >
                           <Icon name="close" size={12} strokeWidth={2.4} />
@@ -542,18 +708,57 @@ function ProductEditorForm({
                   </div>
                 )}
 
-                <input
-                  accept="image/jpeg,image/png,image/webp"
-                  className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-[#e3d7f3] file:bg-white file:px-3 file:text-xs file:font-bold file:text-[#633e9e]"
-                  disabled={totalGalleryCount >= 10}
-                  id="product-gallery-page"
-                  multiple
-                  onChange={handleGalleryFilesChange}
-                  type="file"
-                />
-                <p className="mb-0 mt-1.5 text-xs text-[#6e677a]">
-                  Pilih beberapa foto sekaligus untuk melengkapi galeri sudut botol atau kemasan.
-                </p>
+                <div className="space-y-3">
+                  <input
+                    accept="image/jpeg,image/png,image/webp"
+                    className="max-w-full text-sm text-[#6e677a] file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-[#e3d7f3] file:bg-white file:px-3 file:text-xs file:font-bold file:text-[#633e9e]"
+                    disabled={totalGalleryCount >= 10}
+                    id="product-gallery-page"
+                    multiple
+                    onChange={handleGalleryFilesChange}
+                    type="file"
+                  />
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      aria-label="URL foto galeri eksternal"
+                      className={`${inputClass} flex-1 text-xs font-normal`}
+                      disabled={totalGalleryCount >= 10}
+                      onChange={(e) => {
+                        setGalleryUrlInput(e.target.value)
+                        if (galleryUrlError) setGalleryUrlError('')
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          handleAddGalleryUrl()
+                        }
+                      }}
+                      placeholder="Tambahkan URL foto galeri (https://...)"
+                      type="url"
+                      value={galleryUrlInput}
+                    />
+                    <button
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#e3d7f3] bg-white px-4 text-xs font-bold text-[#633e9e] transition-colors hover:bg-[#f4effa] disabled:opacity-50"
+                      disabled={totalGalleryCount >= 10 || !galleryUrlInput.trim()}
+                      onClick={handleAddGalleryUrl}
+                      type="button"
+                    >
+                      <Icon name="plus" size={14} />
+                      <span>Tambah URL</span>
+                    </button>
+                  </div>
+
+                  {galleryUrlError && (
+                    <p className="text-xs font-medium text-[#b42c47]" role="alert">
+                      {galleryUrlError}
+                    </p>
+                  )}
+
+                  <p className="mb-0 text-xs text-[#6e677a]">
+                    Unggah file dari perangkat atau tambahkan URL gambar eksternal (maks. 10 foto total).
+                  </p>
+                </div>
               </div>
             </div>
           </section>

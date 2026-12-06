@@ -257,6 +257,7 @@ function ProductDetailContent({
             <img
               alt={`${product.name} tampilan ${slideIndex + 1}`}
               className="h-full w-full object-cover object-center transition-all duration-300"
+              referrerPolicy="no-referrer"
               src={currentImage}
             />
 

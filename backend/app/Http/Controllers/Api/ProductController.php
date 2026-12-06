@@ -130,6 +130,10 @@ class ProductController extends Controller
             return null;
         }
 
+        if (Product::isExternalUrl($trimmed)) {
+            return $trimmed;
+        }
+
         $storageMarker = '/storage/';
         $pos = strpos($trimmed, $storageMarker);
         if ($pos !== false) {
@@ -137,6 +141,22 @@ class ProductController extends Controller
         }
 
         return ltrim($trimmed, '/');
+    }
+
+    protected function deleteLocalFileIfManaged(?string $path): void
+    {
+        if ($path && !Product::isExternalUrl($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    protected function collectGalleryUrls(Request $request): array
+    {
+        return collect($request->input('gallery_urls', []))
+            ->map(fn ($url) => trim((string) $url))
+            ->filter(fn ($url) => $url !== '')
+            ->values()
+            ->all();
     }
 
     
@@ -154,27 +174,33 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image_url' => 'nullable|url|max:1000',
             'gallery_images' => 'nullable|array|max:10',
             'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
+            'gallery_urls' => 'nullable|array|max:10',
+            'gallery_urls.*' => 'nullable|url|max:1000',
             'is_active' => 'sometimes|boolean',
             'volume_ml' => 'nullable|integer|min:1|max:65535',
         ]);
 
-        // Upload gambar jika tersedia
+        // Upload gambar atau simpan URL eksternal jika tersedia
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')
                 ->store('products', 'public');
+        } elseif ($request->filled('image_url')) {
+            $validated['image'] = trim((string) $validated['image_url']);
         }
 
-        // Upload galeri multi-foto jika tersedia
+        // Upload galeri multi-foto dan/atau URL eksternal jika tersedia
         $galleryPaths = [];
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $file) {
                 $galleryPaths[] = $file->store('products/gallery', 'public');
             }
         }
-        $validated['gallery'] = $galleryPaths;
-        unset($validated['gallery_images']);
+        $galleryPaths = array_merge($galleryPaths, $this->collectGalleryUrls($request));
+        $validated['gallery'] = array_values(array_unique($galleryPaths));
+        unset($validated['image_url'], $validated['gallery_images'], $validated['gallery_urls']);
 
         // Default produk aktif jika tidak dikirim
         $validated['is_active'] = $validated['is_active'] ?? true;
@@ -206,8 +232,12 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'stock' => 'required|integer|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image_url' => 'nullable|url|max:1000',
+            'clear_image' => 'sometimes|boolean',
             'gallery_images' => 'nullable|array|max:10',
             'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
+            'gallery_urls' => 'nullable|array|max:10',
+            'gallery_urls.*' => 'nullable|url|max:1000',
             'retained_gallery' => 'nullable|array',
             'retained_gallery.*' => 'nullable|string',
             'sync_gallery' => 'sometimes|boolean',
@@ -215,30 +245,37 @@ class ProductController extends Controller
             'volume_ml' => 'nullable|integer|min:1|max:65535',
         ]);
 
-        // Mengganti gambar lama jika gambar baru diunggah
+        // Mengganti atau menghapus gambar utama (upload file, URL eksternal, atau hapus foto)
         if ($request->hasFile('image')) {
-
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-
+            $this->deleteLocalFileIfManaged($product->image);
             $validated['image'] = $request->file('image')
                 ->store('products', 'public');
+        } elseif ($request->filled('image_url')) {
+            $this->deleteLocalFileIfManaged($product->image);
+            $validated['image'] = trim((string) $validated['image_url']);
+        } elseif ($request->boolean('clear_image')) {
+            $this->deleteLocalFileIfManaged($product->image);
+            $validated['image'] = null;
         }
 
         // Kelola galeri produk jika dikirim dari form
         $existingGallery = is_array($product->gallery) ? $product->gallery : [];
-        if ($request->boolean('sync_gallery') || $request->has('retained_gallery') || $request->hasFile('gallery_images')) {
+        if (
+            $request->boolean('sync_gallery') ||
+            $request->has('retained_gallery') ||
+            $request->hasFile('gallery_images') ||
+            $request->has('gallery_urls')
+        ) {
             $retained = collect($request->input('retained_gallery', []))
                 ->map(fn ($entry) => $this->extractStoragePath((string) $entry))
                 ->filter(fn ($path) => $path && in_array($path, $existingGallery, true))
                 ->values()
                 ->all();
 
-            // Hapus file galeri lama yang dibuang oleh admin
+            // Hapus file galeri lokal lama yang dibuang oleh admin (URL eksternal tidak dihapus dari disk)
             foreach ($existingGallery as $oldPath) {
                 if (!in_array($oldPath, $retained, true)) {
-                    Storage::disk('public')->delete($oldPath);
+                    $this->deleteLocalFileIfManaged($oldPath);
                 }
             }
 
@@ -248,10 +285,18 @@ class ProductController extends Controller
                 }
             }
 
+            $retained = array_merge($retained, $this->collectGalleryUrls($request));
             $validated['gallery'] = array_values(array_unique($retained));
         }
 
-        unset($validated['gallery_images'], $validated['retained_gallery'], $validated['sync_gallery']);
+        unset(
+            $validated['image_url'],
+            $validated['clear_image'],
+            $validated['gallery_images'],
+            $validated['gallery_urls'],
+            $validated['retained_gallery'],
+            $validated['sync_gallery']
+        );
 
         // Memperbarui produk tanpa mengubah slug
         $product->update($validated);
@@ -270,16 +315,12 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        // Menghapus gambar produk dari storage
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
-        }
+        // Menghapus gambar lokal produk dari storage (URL eksternal diabaikan)
+        $this->deleteLocalFileIfManaged($product->image);
 
         if (is_array($product->gallery)) {
             foreach ($product->gallery as $galleryPath) {
-                if ($galleryPath) {
-                    Storage::disk('public')->delete($galleryPath);
-                }
+                $this->deleteLocalFileIfManaged($galleryPath);
             }
         }
 

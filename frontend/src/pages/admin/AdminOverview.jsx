@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import Icon from '../../components/common/Icon'
+import ProductImage from '../../components/catalog/ProductImage'
 import formatPrice from '../../components/common/formatPrice'
 import { getAdminStats } from '../../api/adminApi'
 import {
@@ -339,15 +340,9 @@ export default function AdminOverview({
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f4effa] text-xs font-extrabold text-[#633e9e]">
                           {idx + 1}
                         </span>
-                        {item.image ? (
-                          <img
-                            alt=""
-                            className="h-11 w-11 shrink-0 rounded-xl object-cover"
-                            src={item.image}
-                          />
-                        ) : (
-                          <div className="h-11 w-11 shrink-0 rounded-xl bg-[#f3edf9]" />
-                        )}
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#eae2f3] bg-[#f3edf9]">
+                          <ProductImage product={item} />
+                        </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[#181322]">
                             {item.name}
@@ -398,15 +393,9 @@ export default function AdminOverview({
                       key={item.id}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        {item.image ? (
-                          <img
-                            alt=""
-                            className="h-10 w-10 shrink-0 rounded-xl object-cover"
-                            src={item.image}
-                          />
-                        ) : (
-                          <div className="h-10 w-10 shrink-0 rounded-xl bg-[#f3edf9]" />
-                        )}
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#eae2f3] bg-[#f3edf9]">
+                          <ProductImage product={item} />
+                        </div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[#181322]">
                             {item.name}

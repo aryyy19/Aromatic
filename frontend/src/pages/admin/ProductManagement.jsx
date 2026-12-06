@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../../components/common/Icon'
+import ProductImage from '../../components/catalog/ProductImage'
 import formatPrice from '../../components/common/formatPrice'
 import {
   deleteAdminProduct,
@@ -215,15 +216,9 @@ export default function ProductManagement({
                   <tr className="border-t border-[#eae2f3]" key={product.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {product.image ? (
-                          <img
-                            alt=""
-                            className="h-11 w-11 rounded-lg object-cover"
-                            src={product.image}
-                          />
-                        ) : (
-                          <div className="h-11 w-11 rounded-lg bg-[#f3edf9]" />
-                        )}
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#eae2f3] bg-[#f3edf9]">
+                          <ProductImage product={product} />
+                        </div>
                         <div>
                           <p className="m-0 font-medium text-[#181322]">
                             {product.name}
