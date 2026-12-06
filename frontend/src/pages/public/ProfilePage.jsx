@@ -249,6 +249,7 @@ export default function ProfilePage({
   user,
   wishlistIds = [],
 }) {
+  const isAdmin = user?.role === 'admin'
   const [activeDashboardTab, setActiveDashboardTab] = useState('overview')
   const [statusFilter, setStatusFilter] = useState('all')
   const [expandedOrderId, setExpandedOrderId] = useState(null)
@@ -259,7 +260,7 @@ export default function ProfilePage({
     last_page: 1,
     total: 0,
   })
-  const [isOrdersLoading, setIsOrdersLoading] = useState(Boolean(token))
+  const [isOrdersLoading, setIsOrdersLoading] = useState(Boolean(token) && !isAdmin)
   const [ordersError, setOrdersError] = useState('')
   const [reloadOrdersKey, setReloadOrdersKey] = useState(0)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -268,13 +269,18 @@ export default function ProfilePage({
   )
 
   useDocumentSeo({
-    title: user?.name ? `Dashboard ${user.name} | Aromatic` : 'Dashboard User | Aromatic',
-    description:
-      'Dashboard pengguna Aromatic berisi ringkasan akun, riwayat pesanan, daftar favorit, dan keranjang belanja Anda.',
+    title: isAdmin
+      ? `Profil Admin — ${user?.name || 'Administrator'} | Aromatic`
+      : user?.name
+        ? `Dashboard ${user.name} | Aromatic`
+        : 'Dashboard User | Aromatic',
+    description: isAdmin
+      ? 'Profil akun administrator Aromatic dengan akses ke panel pengelolaan toko.'
+      : 'Dashboard pengguna Aromatic berisi ringkasan akun, riwayat pesanan, daftar favorit, dan keranjang belanja Anda.',
   })
 
   useEffect(() => {
-    if (!token) return undefined
+    if (!token || isAdmin) return undefined
 
     const controller = new AbortController()
 
@@ -309,7 +315,7 @@ export default function ProfilePage({
     })
 
     return () => controller.abort()
-  }, [orderPage, reloadOrdersKey, token])
+  }, [isAdmin, orderPage, reloadOrdersKey, token])
 
   const wishlistedProducts = useMemo(() => {
     const pool = catalogProducts.length > 0 ? catalogProducts : FALLBACK_PRODUCTS
@@ -390,8 +396,176 @@ export default function ProfilePage({
     )
   }
 
-  const isAdmin = user?.role === 'admin'
   const initials = getUserInitials(user?.name)
+
+  if (isAdmin) {
+    return (
+      <div className="space-y-6">
+        {/* Top Bar Admin */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f2ecf9] pb-4">
+          <div className="flex items-center gap-3">
+            <button
+              aria-label="Kembali ke toko"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#f4effa] px-3.5 text-xs font-bold text-[#181322] transition-colors hover:bg-[#e8ddf6]"
+              onClick={onBack}
+              type="button"
+            >
+              <Icon name="arrowLeft" size={18} />
+              <span>Kembali</span>
+            </button>
+            <div>
+              <h1 className="text-xl font-extrabold tracking-tight text-[#181322] uppercase sm:text-2xl">
+                PROFIL ADMIN
+              </h1>
+              <p className="text-xs text-[#6e677a]">
+                Informasi akun administrator dan akses panel pengelolaan toko
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#181322] px-4 text-xs font-bold text-white transition-colors hover:bg-[#2a213b]"
+              onClick={onOpenAdmin}
+              type="button"
+            >
+              <Icon name="shield" size={15} />
+              <span>Panel Admin</span>
+            </button>
+            <button
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-[#f1c4cd] bg-[#fdf2f4] px-4 text-xs font-bold text-[#c93b55] transition-colors hover:bg-[#fbe3e8] disabled:opacity-60"
+              disabled={isLoggingOut}
+              onClick={handleLogoutClick}
+              type="button"
+            >
+              <Icon name="logout" size={15} />
+              <span>{isLoggingOut ? 'Keluar…' : 'Keluar'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Welcome Admin Card */}
+        <section className="rounded-3xl border border-[#ece3f6] bg-gradient-to-br from-[#faf8fd] via-[#f5effb] to-[#ede3f7] p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#181322] text-xl font-extrabold text-white shadow-sm">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-lg font-extrabold text-[#181322] sm:text-xl">
+                    Halo, {user?.name}
+                  </h2>
+                  <span className="rounded-full bg-[#181322] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
+                    Admin
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-[#6e677a] sm:text-sm">
+                  {user?.email}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#7c7488]">
+                  Bergabung sejak {formatMemberDate(user?.created_at)} • Hak Akses:{' '}
+                  <strong className="text-[#181322]">Administrator Penuh</strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#6b43a8] px-5 text-xs font-bold tracking-wide text-white uppercase shadow-sm transition-colors hover:bg-[#57348f]"
+                onClick={onOpenAdmin}
+                type="button"
+              >
+                <Icon name="shield" size={15} />
+                <span>Buka Dashboard Admin</span>
+              </button>
+              <button
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#dfd2ef] bg-white px-4 text-xs font-bold text-[#181322] transition-colors hover:bg-[#f4effa]"
+                onClick={onBack}
+                type="button"
+              >
+                <Icon name="home" size={15} />
+                <span>Etalase Toko</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Admin Identity & Access Panel */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-5">
+            <h2 className="border-b border-[#efeaf5] pb-3 text-sm font-extrabold tracking-wider text-[#181322] uppercase">
+              Identitas Administrator
+            </h2>
+            <dl className="mt-4 space-y-3 text-xs sm:text-sm">
+              {[
+                { label: 'ID Akun', value: `#${user.id}` },
+                { label: 'Nama Lengkap', value: user.name },
+                { label: 'Alamat Email', value: user.email },
+                { label: 'Peran Akun', value: 'Administrator' },
+                { label: 'Status Sesi', value: 'Aktif' },
+                {
+                  label: 'Bergabung Sejak',
+                  value: formatMemberDate(user.created_at),
+                },
+              ].map((row) => (
+                <div
+                  className="flex items-center justify-between gap-4 rounded-xl border border-[#efeaf5] bg-white px-4 py-3"
+                  key={row.label}
+                >
+                  <dt className="text-[#6e677a]">{row.label}</dt>
+                  <dd className="text-right font-bold text-[#181322]">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="flex flex-col justify-between rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-5">
+            <div>
+              <h2 className="border-b border-[#efeaf5] pb-3 text-sm font-extrabold tracking-wider text-[#181322] uppercase">
+                Akses Pengelolaan & Sesi
+              </h2>
+              <p className="mt-4 text-xs leading-relaxed text-[#6e677a] sm:text-sm">
+                Akun administrator difokuskan untuk mengelola katalog parfum, galeri foto, kategori, statistik penjualan, dan status pesanan pelanggan melalui Dashboard Admin.
+              </p>
+
+              <div className="mt-5 space-y-2.5">
+                <button
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#181322] px-5 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:bg-[#2a213b]"
+                  onClick={onOpenAdmin}
+                  type="button"
+                >
+                  <Icon name="shield" size={16} />
+                  <span>Masuk ke Dashboard Admin</span>
+                </button>
+                <button
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#dfd2ef] bg-white px-5 text-xs font-bold tracking-wider text-[#181322] uppercase transition-colors hover:bg-[#f4effa]"
+                  onClick={onBack}
+                  type="button"
+                >
+                  <Icon name="home" size={16} />
+                  <span>Lihat Etalase Toko</span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[#f1c4cd] bg-[#fdf2f4] px-6 text-xs font-bold tracking-wider text-[#c93b55] uppercase transition-colors hover:bg-[#fbe3e8] disabled:opacity-60"
+              disabled={isLoggingOut}
+              onClick={handleLogoutClick}
+              type="button"
+            >
+              <Icon name="logout" size={17} />
+              <span>{isLoggingOut ? 'Mengakhiri Sesi…' : 'Keluar dari Akun'}</span>
+            </button>
+          </section>
+        </div>
+      </div>
+    )
+  }
+
   const totalOrdersCount = ordersMeta.total || orders.length
   const activeOrdersCount = orders.filter((order) =>
     ['pending', 'paid', 'shipped'].includes(order.status),

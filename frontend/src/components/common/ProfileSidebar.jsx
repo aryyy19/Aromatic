@@ -48,8 +48,9 @@ export default function ProfileSidebar({
   user,
   wishlistCount,
 }) {
+  const isAdmin = user?.role === 'admin'
   const [orders, setOrders] = useState([])
-  const [isOrdersLoading, setIsOrdersLoading] = useState(Boolean(token))
+  const [isOrdersLoading, setIsOrdersLoading] = useState(Boolean(token) && !isAdmin)
   const [ordersError, setOrdersError] = useState('')
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
@@ -62,7 +63,7 @@ export default function ProfileSidebar({
   }, [onClose])
 
   useEffect(() => {
-    if (!token) return undefined
+    if (!token || isAdmin) return undefined
 
     const controller = new AbortController()
 
@@ -88,7 +89,7 @@ export default function ProfileSidebar({
     })
 
     return () => controller.abort()
-  }, [token])
+  }, [isAdmin, token])
 
   async function handleLogoutClick() {
     setIsLoggingOut(true)
@@ -100,7 +101,6 @@ export default function ProfileSidebar({
     }
   }
 
-  const isAdmin = user?.role === 'admin'
   const initials = getUserInitials(user?.name)
 
   return (
@@ -186,149 +186,162 @@ export default function ProfileSidebar({
             </dl>
           </section>
 
-          {/* Admin Panel Shortcut */}
-          {isAdmin && (
-            <button
-              className="flex w-full items-center justify-between rounded-2xl bg-[#181322] px-4 py-3.5 text-left text-white shadow-sm transition-colors hover:bg-[#2a213b]"
-              onClick={() => {
-                onClose()
-                onOpenAdmin()
-              }}
-              type="button"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white">
-                  <Icon name="shield" size={18} />
-                </span>
-                <div>
-                  <span className="block text-sm font-bold">
-                    Buka Panel Admin
+          {isAdmin ? (
+            <>
+              {/* Admin Panel Shortcut */}
+              <button
+                className="flex w-full items-center justify-between rounded-2xl bg-[#181322] px-4 py-3.5 text-left text-white shadow-sm transition-colors hover:bg-[#2a213b]"
+                onClick={() => {
+                  onClose()
+                  onOpenAdmin()
+                }}
+                type="button"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <Icon name="shield" size={18} />
                   </span>
-                  <span className="block text-[11px] text-[#cfc6de]">
-                    Kelola produk, kategori, dan pesanan
+                  <div>
+                    <span className="block text-sm font-bold">
+                      Buka Panel Admin
+                    </span>
+                    <span className="block text-[11px] text-[#cfc6de]">
+                      Kelola produk, kategori, dan pesanan
+                    </span>
+                  </div>
+                </div>
+                <Icon name="chevronRight" size={18} />
+              </button>
+
+              <section className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-4">
+                <h3 className="text-xs font-extrabold tracking-wider text-[#181322] uppercase">
+                  Mode Administrator
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#6e677a]">
+                  Akun admin digunakan untuk mengelola katalog, galeri produk, kategori, dan pesanan pelanggan melalui Panel Admin.
+                </p>
+              </section>
+            </>
+          ) : (
+            <>
+              {/* Quick Store Actions (Customer Only) */}
+              <section className="grid grid-cols-2 gap-2.5">
+                <button
+                  className="flex items-center gap-3 rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-3.5 text-left transition-colors hover:border-[#d5c5eb] hover:bg-[#f7f3fc]"
+                  onClick={() => {
+                    onClose()
+                    onOpenWishlist()
+                  }}
+                  type="button"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3edf9] text-[#633e9e]">
+                    <Icon name="heart" size={17} />
                   </span>
-                </div>
-              </div>
-              <Icon name="chevronRight" size={18} />
-            </button>
-          )}
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-[#181322]">
+                      Favorit
+                    </span>
+                    <span className="block text-[11px] text-[#6e677a]">
+                      {wishlistCount} tersimpan
+                    </span>
+                  </div>
+                </button>
 
-          {/* Quick Store Actions */}
-          <section className="grid grid-cols-2 gap-2.5">
-            <button
-              className="flex items-center gap-3 rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-3.5 text-left transition-colors hover:border-[#d5c5eb] hover:bg-[#f7f3fc]"
-              onClick={() => {
-                onClose()
-                onOpenWishlist()
-              }}
-              type="button"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3edf9] text-[#633e9e]">
-                <Icon name="heart" size={17} />
-              </span>
-              <div className="min-w-0">
-                <span className="block text-xs font-bold text-[#181322]">
-                  Favorit
-                </span>
-                <span className="block text-[11px] text-[#6e677a]">
-                  {wishlistCount} tersimpan
-                </span>
-              </div>
-            </button>
-
-            <button
-              className="flex items-center gap-3 rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-3.5 text-left transition-colors hover:border-[#d5c5eb] hover:bg-[#f7f3fc]"
-              onClick={() => {
-                onClose()
-                onOpenCart()
-              }}
-              type="button"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3edf9] text-[#633e9e]">
-                <Icon name="cart" size={17} />
-              </span>
-              <div className="min-w-0">
-                <span className="block text-xs font-bold text-[#181322]">
-                  Keranjang
-                </span>
-                <span className="block text-[11px] text-[#6e677a]">
-                  {cartCount} item
-                </span>
-              </div>
-            </button>
-          </section>
-
-          {/* Order History */}
-          <section>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-extrabold tracking-wider text-[#181322] uppercase">
-                Riwayat Pesanan
-              </h3>
-              {orders.length > 0 && (
-                <span className="text-[11px] font-semibold text-[#633e9e]">
-                  {orders.length} pesanan
-                </span>
-              )}
-            </div>
-
-            <div className="mt-3">
-              {isOrdersLoading ? (
-                <div className="space-y-2.5">
-                  {[0, 1].map((item) => (
-                    <div
-                      className="h-16 animate-pulse rounded-2xl border border-[#efeaf5] bg-[#faf8fd]"
-                      key={item}
-                    />
-                  ))}
-                </div>
-              ) : ordersError ? (
-                <div className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-4 text-xs leading-relaxed text-[#6e677a]">
-                  Riwayat pesanan belum dapat dimuat saat ini.
-                </div>
-              ) : orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#dfd3ef] bg-[#fcfbfe] px-4 py-6 text-center">
-                  <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
-                    <Icon name="bag" size={18} />
+                <button
+                  className="flex items-center gap-3 rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-3.5 text-left transition-colors hover:border-[#d5c5eb] hover:bg-[#f7f3fc]"
+                  onClick={() => {
+                    onClose()
+                    onOpenCart()
+                  }}
+                  type="button"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f3edf9] text-[#633e9e]">
+                    <Icon name="cart" size={17} />
                   </span>
-                  <p className="mt-2.5 text-xs font-bold text-[#181322]">
-                    Belum ada pesanan
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#6e677a]">
-                    Pesanan Anda akan muncul di sini setelah checkout.
-                  </p>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-[#181322]">
+                      Keranjang
+                    </span>
+                    <span className="block text-[11px] text-[#6e677a]">
+                      {cartCount} item
+                    </span>
+                  </div>
+                </button>
+              </section>
+
+              {/* Order History (Customer Only) */}
+              <section>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold tracking-wider text-[#181322] uppercase">
+                    Riwayat Pesanan
+                  </h3>
+                  {orders.length > 0 && (
+                    <span className="text-[11px] font-semibold text-[#633e9e]">
+                      {orders.length} pesanan
+                    </span>
+                  )}
                 </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {orders.slice(0, 5).map((order) => (
-                    <article
-                      className="rounded-2xl border border-[#efeaf5] bg-white p-3.5"
-                      key={order.id}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#181322]">
-                          {order.order_number}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                            ORDER_STATUS_STYLES[order.status] ||
-                            'bg-[#f3edf9] text-[#633e9e]'
-                          }`}
+
+                <div className="mt-3">
+                  {isOrdersLoading ? (
+                    <div className="space-y-2.5">
+                      {[0, 1].map((item) => (
+                        <div
+                          className="h-16 animate-pulse rounded-2xl border border-[#efeaf5] bg-[#faf8fd]"
+                          key={item}
+                        />
+                      ))}
+                    </div>
+                  ) : ordersError ? (
+                    <div className="rounded-2xl border border-[#efeaf5] bg-[#fcfbfe] p-4 text-xs leading-relaxed text-[#6e677a]">
+                      Riwayat pesanan belum dapat dimuat saat ini.
+                    </div>
+                  ) : orders.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[#dfd3ef] bg-[#fcfbfe] px-4 py-6 text-center">
+                      <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#f3edf9] text-[#633e9e]">
+                        <Icon name="bag" size={18} />
+                      </span>
+                      <p className="mt-2.5 text-xs font-bold text-[#181322]">
+                        Belum ada pesanan
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#6e677a]">
+                        Pesanan Anda akan muncul di sini setelah checkout.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {orders.slice(0, 5).map((order) => (
+                        <article
+                          className="rounded-2xl border border-[#efeaf5] bg-white p-3.5"
+                          key={order.id}
                         >
-                          {ORDER_STATUS_LABELS[order.status] || order.status}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-xs text-[#6e677a]">
-                        <span>{formatMemberDate(order.created_at)}</span>
-                        <strong className="font-extrabold text-[#633e9e]">
-                          {formatPrice(order.total_price)}
-                        </strong>
-                      </div>
-                    </article>
-                  ))}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#181322]">
+                              {order.order_number}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                                ORDER_STATUS_STYLES[order.status] ||
+                                'bg-[#f3edf9] text-[#633e9e]'
+                              }`}
+                            >
+                              {ORDER_STATUS_LABELS[order.status] || order.status}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between text-xs text-[#6e677a]">
+                            <span>{formatMemberDate(order.created_at)}</span>
+                            <strong className="font-extrabold text-[#633e9e]">
+                              {formatPrice(order.total_price)}
+                            </strong>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </section>
+              </section>
+            </>
+          )}
         </div>
 
         <footer className="border-t border-[#efeaf5] pt-4">
