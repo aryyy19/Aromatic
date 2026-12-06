@@ -67,4 +67,57 @@ class Product extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    /**
+     * Cek apakah path merupakan URL eksternal atau path publik absolut.
+     */
+    public static function isExternalUrl(?string $path): bool
+    {
+        if (!$path) {
+            return false;
+        }
+
+        $trimmed = trim($path);
+
+        if (
+            str_starts_with($trimmed, 'http://') ||
+            str_starts_with($trimmed, 'https://') ||
+            str_starts_with($trimmed, '//') ||
+            str_starts_with($trimmed, 'data:image/') ||
+            str_starts_with(strtolower($trimmed), 'www.')
+        ) {
+            return true;
+        }
+
+        return str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '/storage/');
+    }
+
+    /**
+     * Kembalikan URL gambar yang siap ditampilkan baik dari storage lokal maupun URL luar.
+     */
+    public static function resolveImageUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with(strtolower($trimmed), 'www.')) {
+            return 'https://' . $trimmed;
+        }
+
+        if (static::isExternalUrl($trimmed)) {
+            return $trimmed;
+        }
+
+        if (str_starts_with($trimmed, '/storage/')) {
+            return asset(ltrim($trimmed, '/'));
+        }
+
+        return asset('storage/' . ltrim($trimmed, '/'));
+    }
 }

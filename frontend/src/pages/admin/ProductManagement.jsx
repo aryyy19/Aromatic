@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
-import toast from 'react-hot-toast'
-import formatPrice from '../../components/shared/formatPrice'
-import { getApiErrorMessage } from '../../utils/apiClient'
-import { useCategories } from '../../utils/CategoryContext'
-import { useProducts } from '../../utils/ProductContext'
+import { useEffect, useState } from 'react'
+import Icon from '../../components/common/Icon'
+import ProductImage from '../../components/catalog/ProductImage'
+import formatPrice from '../../components/common/formatPrice'
+import {
+  deleteAdminProduct,
+  getAdminCategories,
+  getAdminProducts,
+} from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -16,33 +17,44 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
-import ProductForm from './ProductForm'
 
-export default function ProductManagement() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const { adminCategories: categories } = useCategories()
-  const { deleteProduct, getAdminProducts } = useProducts()
-
-  const shouldAutoOpenAdd = searchParams.get('add') === '1'
+export default function ProductManagement({
+  initialNotice = '',
+  onAddProduct,
+  onEditProduct,
+  token,
+}) {
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [meta, setMeta] = useState(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [productToEdit, setProductToEdit] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(shouldAutoOpenAdd)
+  const [isLoading, setIsLoading] = useState(true)
   const [busyProductId, setBusyProductId] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState(initialNotice)
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const {
-    data: productsPayload,
-    error: queryError,
-    isError,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-products', { categoryId, page, search, statusFilter }],
-    queryFn: () =>
-      getAdminProducts({
+  useEffect(() => {
+    const controller = new AbortController()
+    getAdminCategories(token, controller.signal)
+      .then((response) => setCategories(response.data))
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+
+    return () => controller.abort()
+  }, [token])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getAdminProducts(
+      token,
+      {
         categoryId,
         isActive:
           statusFilter === 'active'
@@ -54,39 +66,44 @@ export default function ProductManagement() {
         page,
         search,
         perPage: 12,
-      }),
-  })
+      },
+      controller.signal,
+    )
+      .then((response) => {
+        setProducts(response.data)
+        setMeta(response.meta)
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
 
-  const products = Array.isArray(productsPayload?.data) ? productsPayload.data : []
-  const meta = productsPayload?.meta || null
-  const error = isError
-    ? getApiErrorMessage(queryError, 'Gagal memuat daftar produk.')
-    : ''
+    return () => controller.abort()
+  }, [categoryId, page, reloadKey, search, statusFilter, token])
 
   function handleSearch(event) {
     event.preventDefault()
+    setIsLoading(true)
     setPage(1)
     setSearch(searchInput.trim())
-  }
-
-  function closeFormModal() {
-    setIsFormOpen(false)
-    setProductToEdit(null)
-    if (shouldAutoOpenAdd) {
-      setSearchParams({}, { replace: true })
-    }
   }
 
   async function handleDelete(product) {
     if (!window.confirm(`Hapus produk "${product.name}"?`)) return
 
     setBusyProductId(product.id)
+    setError('')
+    setNotice('')
 
     try {
-      await deleteProduct.mutateAsync(product.id)
-      toast.success('Produk berhasil dihapus.')
+      await deleteAdminProduct(token, product.id)
+      setNotice('Produk berhasil dihapus.')
+      setIsLoading(true)
+      setReloadKey((key) => key + 1)
     } catch (deleteError) {
-      toast.error(getApiErrorMessage(deleteError, 'Terjadi kesalahan saat menghapus produk.'))
+      setError(deleteError.message)
     } finally {
       setBusyProductId(null)
     }
@@ -98,24 +115,33 @@ export default function ProductManagement() {
         action={
           <button
             className={primaryButtonClass}
-            onClick={() => {
-              setProductToEdit(null)
-              setIsFormOpen(true)
-            }}
+            onClick={onAddProduct}
             type="button"
           >
-            Tambah produk
+            <Icon name="plus" size={16} />
+            <span>Tambah produk</span>
           </button>
         }
         description="Tambah, ubah, dan atur ketersediaan produk di katalog."
-        title="Produk"
+        title="Kelola Produk"
       />
 
       {error && (
         <div className="mb-4">
-          <AlertMessage onRetry={() => refetch()}>
+          <AlertMessage
+            onRetry={() => {
+              setIsLoading(true)
+              setError('')
+              setReloadKey((key) => key + 1)
+            }}
+          >
             {error}
           </AlertMessage>
+        </div>
+      )}
+      {notice && (
+        <div className="mb-4">
+          <AlertMessage tone="success">{notice}</AlertMessage>
         </div>
       )}
 
@@ -135,6 +161,7 @@ export default function ProductManagement() {
             aria-label="Filter kategori"
             className={inputClass}
             onChange={(event) => {
+              setIsLoading(true)
               setCategoryId(event.target.value)
               setPage(1)
             }}
@@ -151,6 +178,7 @@ export default function ProductManagement() {
             aria-label="Filter status produk"
             className={inputClass}
             onChange={(event) => {
+              setIsLoading(true)
               setStatusFilter(event.target.value)
               setPage(1)
             }}
@@ -188,15 +216,9 @@ export default function ProductManagement() {
                   <tr className="border-t border-[#eae2f3]" key={product.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {product.image ? (
-                          <img
-                            alt=""
-                            className="h-11 w-11 rounded-lg object-cover"
-                            src={product.image}
-                          />
-                        ) : (
-                          <div className="h-11 w-11 rounded-lg bg-[#f3edf9]" />
-                        )}
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#eae2f3] bg-[#f3edf9]">
+                          <ProductImage product={product} />
+                        </div>
                         <div>
                           <p className="m-0 font-medium text-[#181322]">
                             {product.name}
@@ -235,10 +257,7 @@ export default function ProductManagement() {
                       <div className="inline-flex gap-2">
                         <button
                           className={secondaryButtonClass}
-                          onClick={() => {
-                            setProductToEdit(product)
-                            setIsFormOpen(true)
-                          }}
+                          onClick={() => onEditProduct(product)}
                           type="button"
                         >
                           Ubah
@@ -262,7 +281,10 @@ export default function ProductManagement() {
             <Pagination
               currentPage={meta?.current_page || page}
               lastPage={meta?.last_page || 1}
-              onChange={(nextPage) => setPage(nextPage)}
+              onChange={(nextPage) => {
+                setIsLoading(true)
+                setPage(nextPage)
+              }}
               total={meta?.total ?? products.length}
             />
           </div>
@@ -273,13 +295,6 @@ export default function ProductManagement() {
             ? 'Tidak ada produk yang cocok dengan pencarian atau kategori ini.'
             : 'Belum ada produk. Tambahkan produk untuk mulai mengisi katalog.'}
         </EmptyState>
-      )}
-
-      {(isFormOpen || shouldAutoOpenAdd) && (
-        <ProductForm
-          onClose={closeFormModal}
-          product={productToEdit}
-        />
       )}
     </>
   )

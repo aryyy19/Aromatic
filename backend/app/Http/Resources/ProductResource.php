@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,14 +22,11 @@ class ProductResource extends JsonResource
             'description' => $this->description,
             'price' => $this->price,
             'stock' => $this->stock,
-            'image' => $this->image
-                ? asset('storage/' . $this->image)
-                : null,
+            'image' => Product::resolveImageUrl($this->image),
             'gallery' => collect($this->gallery ?? [])
                 ->filter()
-                ->map(fn ($path) => str_starts_with($path, 'http')
-                    ? $path
-                    : asset('storage/' . ltrim($path, '/')))
+                ->map(fn ($path) => Product::resolveImageUrl((string) $path))
+                ->filter()
                 ->values()
                 ->all(),
             'is_active' => $this->is_active,

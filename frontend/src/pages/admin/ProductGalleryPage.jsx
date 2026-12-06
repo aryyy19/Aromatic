@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import Icon from '../../components/shared/Icon'
-import formatPrice from '../../components/shared/formatPrice'
-import { getApiErrorMessage } from '../../utils/apiClient'
-import { useCategories } from '../../utils/CategoryContext'
-import { useProducts } from '../../utils/ProductContext'
+import { useEffect, useMemo, useState } from 'react'
+import Icon from '../../components/common/Icon'
+import ProductImage from '../../components/catalog/ProductImage'
+import formatPrice from '../../components/common/formatPrice'
+import { getAdminCategories, getAdminProducts } from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -15,45 +13,56 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
-import ProductForm from './ProductForm'
 
-export default function ProductGalleryPage() {
-  const { adminCategories: categories } = useCategories()
-  const { getAdminProducts } = useProducts()
-
+export default function ProductGalleryPage({
+  initialNotice = '',
+  onAddProduct,
+  onEditProduct,
+  token,
+}) {
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [meta, setMeta] = useState(null)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [galleryFilter, setGalleryFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [editingProduct, setEditingProduct] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const {
-    data: productsPayload,
-    error: queryError,
-    isError,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-products', 'gallery', { categoryId, page, search }],
-    queryFn: () =>
-      getAdminProducts({
-        categoryId,
-        page,
-        search,
-        perPage: 12,
-      }),
-  })
+  useEffect(() => {
+    const controller = new AbortController()
+    getAdminCategories(token, controller.signal)
+      .then((response) => setCategories(response.data))
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+    return () => controller.abort()
+  }, [token])
 
-  const products = useMemo(
-    () => (Array.isArray(productsPayload?.data) ? productsPayload.data : []),
-    [productsPayload],
-  )
-  const meta = productsPayload?.meta || null
-  const error = isError
-    ? getApiErrorMessage(queryError, 'Gagal memuat galeri produk.')
-    : ''
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getAdminProducts(
+      token,
+      { categoryId, page, search, perPage: 12 },
+      controller.signal,
+    )
+      .then((response) => {
+        setProducts(response.data)
+        setMeta(response.meta)
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [categoryId, page, reloadKey, search, token])
 
   const filteredProducts = useMemo(() => {
     if (galleryFilter === 'missing') {
@@ -75,10 +84,7 @@ export default function ProductGalleryPage() {
         action={
           <button
             className={primaryButtonClass}
-            onClick={() => {
-              setEditingProduct(null)
-              setIsFormOpen(true)
-            }}
+            onClick={onAddProduct}
             type="button"
           >
             <Icon name="plus" size={16} />
@@ -91,9 +97,20 @@ export default function ProductGalleryPage() {
 
       {error && (
         <div className="mb-4">
-          <AlertMessage onRetry={() => refetch()}>
+          <AlertMessage
+            onRetry={() => {
+              setIsLoading(true)
+              setError('')
+              setReloadKey((k) => k + 1)
+            }}
+          >
             {error}
           </AlertMessage>
+        </div>
+      )}
+      {initialNotice && (
+        <div className="mb-4">
+          <AlertMessage tone="success">{initialNotice}</AlertMessage>
         </div>
       )}
 
@@ -102,6 +119,7 @@ export default function ProductGalleryPage() {
           className="grid gap-3 sm:grid-cols-[minmax(200px,1fr)_200px_200px_auto]"
           onSubmit={(event) => {
             event.preventDefault()
+            setIsLoading(true)
             setPage(1)
             setSearch(searchInput.trim())
           }}
@@ -117,6 +135,7 @@ export default function ProductGalleryPage() {
             aria-label="Filter kategori"
             className={inputClass}
             onChange={(event) => {
+              setIsLoading(true)
               setCategoryId(event.target.value)
               setPage(1)
             }}
@@ -162,13 +181,9 @@ export default function ProductGalleryPage() {
                   className="flex flex-col overflow-hidden rounded-2xl border border-[#eae2f3] bg-white shadow-[0_4px_14px_rgba(24,19,34,0.03)]"
                   key={product.id}
                 >
-                  <div className="relative aspect-[4/3] bg-[#f4effa]">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#f4effa]">
                     {product.image ? (
-                      <img
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                        src={product.image}
-                      />
+                      <ProductImage product={product} />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-[#7c7488]">
                         <Icon name="image" size={26} />
@@ -195,16 +210,15 @@ export default function ProductGalleryPage() {
                       </strong>
                     </div>
 
-                    {/* Gallery Thumbnails Strip */}
                     <div className="mt-3 flex items-center gap-2">
                       {extraPhotos.length > 0 ? (
                         extraPhotos.slice(0, 4).map((url, idx) => (
-                          <img
-                            alt=""
-                            className="h-10 w-10 rounded-lg border border-[#eae2f3] object-cover"
+                          <div
+                            className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#eae2f3] bg-[#f3edf9]"
                             key={`${url}-${idx}`}
-                            src={url}
-                          />
+                          >
+                            <ProductImage product={product} src={url} />
+                          </div>
                         ))
                       ) : (
                         <span className="text-[11px] text-[#8c839b]">
@@ -220,10 +234,7 @@ export default function ProductGalleryPage() {
 
                     <button
                       className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#dfd2ef] bg-[#faf7fd] text-xs font-bold text-[#633e9e] transition-colors hover:bg-[#f0e6fa]"
-                      onClick={() => {
-                        setEditingProduct(product)
-                        setIsFormOpen(true)
-                      }}
+                      onClick={() => onEditProduct(product)}
                       type="button"
                     >
                       <Icon name="image" size={15} />
@@ -239,7 +250,10 @@ export default function ProductGalleryPage() {
             <Pagination
               currentPage={meta?.current_page || page}
               lastPage={meta?.last_page || 1}
-              onChange={(nextPage) => setPage(nextPage)}
+              onChange={(nextPage) => {
+                setIsLoading(true)
+                setPage(nextPage)
+              }}
               total={meta?.total ?? products.length}
             />
           </div>
@@ -248,16 +262,6 @@ export default function ProductGalleryPage() {
         <EmptyState>
           Tidak ada produk yang cocok dengan filter galeri saat ini.
         </EmptyState>
-      )}
-
-      {isFormOpen && (
-        <ProductForm
-          onClose={() => {
-            setIsFormOpen(false)
-            setEditingProduct(null)
-          }}
-          product={editingProduct}
-        />
       )}
     </>
   )

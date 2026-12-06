@@ -18,16 +18,12 @@ class OrderController extends Controller
     // Checkout keranjang atau pembelian langsung menjadi pesanan
     public function checkout(Request $request)
     {
-        // Validasi input checkout, hanya menerima metode pembayaran qris atau transfer_bank
         $validated = $request->validate([
-            'payment_method' => 'required|in:' . implode(',', Order::PAYMENT_METHODS),
+            'payment_method' => 'required|string|max:50',
             'shipping_address' => 'required|string',
             'items' => 'nullable|array|min:1',
             'items.*.product_id' => 'required_with:items|integer|exists:products,id',
             'items.*.quantity' => 'required_with:items|integer|min:1',
-        ], [
-            'payment_method.required' => 'Metode pembayaran wajib dipilih.',
-            'payment_method.in' => 'Metode pembayaran tidak valid. Pilihan yang tersedia: qris atau transfer_bank.',
         ]);
 
         try {
@@ -224,7 +220,7 @@ class OrderController extends Controller
                     'id' => (int) $row->id,
                     'name' => $row->name,
                     'brand' => $row->brand,
-                    'image' => $row->image ? asset('storage/' . $row->image) : null,
+                    'image' => Product::resolveImageUrl($row->image),
                     'stock' => (int) $row->stock,
                     'total_sold' => (int) $row->total_sold,
                     'total_revenue' => (float) $row->total_revenue,
@@ -246,7 +242,7 @@ class OrderController extends Controller
                     'category' => $product->category?->name,
                     'stock' => (int) $product->stock,
                     'is_active' => (bool) $product->is_active,
-                    'image' => $product->image ? asset('storage/' . $product->image) : null,
+                    'image' => Product::resolveImageUrl($product->image),
                 ];
             })
             ->values();

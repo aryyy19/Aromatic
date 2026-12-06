@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\FaqController;
 use App\Http\Controllers\Api\ChatbotController;
+use App\Http\Controllers\Api\CompareAiController;
 
 
 /*
@@ -37,6 +38,9 @@ Route::get('/faqs/{id}', [FaqController::class, 'show']);
 // Chatbot
 Route::post('/chatbot', [ChatbotController::class, 'chat']);
 
+// Rekomendasi AI perbandingan produk (Gemini hemat token)
+Route::post('/compare/recommend', [CompareAiController::class, 'recommend']);
+
 
 /*
 |--------------------------------------------------------------------------
@@ -51,19 +55,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
 
-    // Keranjang belanja
-    Route::get('/cart', [CartController::class, 'index']);
-    Route::post('/cart', [CartController::class, 'store']);
-    Route::put('/cart/{id}', [CartController::class, 'update']);
-    Route::delete('/cart/{id}', [CartController::class, 'destroy']);
-    Route::delete('/cart', [CartController::class, 'clear']);
+    // Fitur belanja khusus pelanggan (ditolak untuk akun admin)
+    Route::middleware('customer')->group(function () {
+        // Keranjang belanja
+        Route::get('/cart', [CartController::class, 'index']);
+        Route::post('/cart', [CartController::class, 'store']);
+        Route::put('/cart/{id}', [CartController::class, 'update']);
+        Route::delete('/cart/{id}', [CartController::class, 'destroy']);
+        Route::delete('/cart', [CartController::class, 'clear']);
 
-    // Checkout
-    Route::post('/checkout', [OrderController::class, 'checkout']);
+        // Checkout
+        Route::post('/checkout', [OrderController::class, 'checkout']);
 
-    // Riwayat pesanan pengguna
-    Route::get('/orders', [OrderController::class, 'index']);
-    Route::get('/orders/{id}', [OrderController::class, 'show']);
+        // Riwayat pesanan pengguna
+        Route::get('/orders', [OrderController::class, 'index']);
+        Route::get('/orders/{id}', [OrderController::class, 'show']);
+    });
 
 });
 
@@ -88,6 +95,8 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
 
     // Mengelola produk
     Route::get('/products', [ProductController::class, 'adminIndex']);
+    Route::get('/products/{id}', [ProductController::class, 'adminShow']);
+    Route::post('/products/generate-description', [CompareAiController::class, 'generateProductDescription']);
     Route::post('/products', [ProductController::class, 'store']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);

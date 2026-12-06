@@ -1,10 +1,6 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import toast from 'react-hot-toast'
-import formatPrice from '../../components/shared/formatPrice'
-import { formatPaymentMethod } from '../../components/shared/paymentMethod'
-import { getApiErrorMessage } from '../../utils/apiClient'
-import { useOrders } from '../../utils/OrderContext'
+import { useEffect, useState } from 'react'
+import formatPrice from '../../components/common/formatPrice'
+import { getAdminOrder, getAdminOrders, updateAdminOrderStatus } from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -36,23 +32,24 @@ function formatDate(value) {
   }).format(date)
 }
 
-function OrderDetailDialog({ onClose, orderId }) {
-  const { getAdminOrderById } = useOrders()
+function OrderDetailDialog({ onClose, orderId, token }) {
+  const [order, setOrder] = useState(null)
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
 
-  const {
-    data: order = null,
-    error: queryError,
-    isError,
-    isLoading,
-  } = useQuery({
-    queryKey: ['admin-order', orderId],
-    queryFn: () => getAdminOrderById(orderId),
-    enabled: Boolean(orderId),
-  })
+  useEffect(() => {
+    const controller = new AbortController()
+    getAdminOrder(token, orderId, controller.signal)
+      .then((response) => setOrder(response.data))
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
 
-  const error = isError
-    ? getApiErrorMessage(queryError, 'Gagal memuat detail pesanan.')
-    : ''
+    return () => controller.abort()
+  }, [orderId, token])
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#181322]/45 p-0 sm:items-center sm:p-5">
@@ -99,7 +96,7 @@ function OrderDetailDialog({ onClose, orderId }) {
               <div>
                 <dt className="text-xs text-[#6e677a]">Metode pembayaran</dt>
                 <dd className="mb-0 mt-1 text-[#181322]">
-                  {formatPaymentMethod(order.payment_method)}
+                  {order.payment_method}
                 </dd>
               </div>
               <div>
@@ -150,40 +147,54 @@ function OrderDetailDialog({ onClose, orderId }) {
   )
 }
 
-export default function OrderManagement() {
-  const { getAdminOrders, updateOrderStatus } = useOrders()
-
+export default function OrderManagement({ token }) {
+  const [orders, setOrders] = useState([])
+  const [meta, setMeta] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
   const [selectedOrderId, setSelectedOrderId] = useState(null)
   const [busyOrderId, setBusyOrderId] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
-  const {
-    data: ordersPayload,
-    error: queryError,
-    isError,
-    isFetching,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ['admin-orders', { page, status: statusFilter }],
-    queryFn: () => getAdminOrders({ page, status: statusFilter }),
-  })
+  useEffect(() => {
+    const controller = new AbortController()
 
-  const orders = Array.isArray(ordersPayload?.data) ? ordersPayload.data : []
-  const meta = ordersPayload?.meta || null
-  const error = isError
-    ? getApiErrorMessage(queryError, 'Gagal memuat daftar pesanan.')
-    : ''
+    getAdminOrders(token, { page, status: statusFilter }, controller.signal)
+      .then((response) => {
+        setOrders(response.data)
+        setMeta(response.meta)
+      })
+      .catch((requestError) => {
+        if (requestError.name !== 'AbortError') setError(requestError.message)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [page, reloadKey, statusFilter, token])
+
+  function reloadOrders() {
+    setError('')
+    setIsLoading(true)
+    setReloadKey((key) => key + 1)
+  }
 
   async function handleStatusChange(order, status) {
     setBusyOrderId(order.id)
+    setError('')
+    setNotice('')
 
     try {
-      await updateOrderStatus.mutateAsync({ orderId: order.id, status })
-      toast.success(`Status pesanan ${order.order_number} berhasil diperbarui.`)
+      await updateAdminOrderStatus(token, order.id, status)
+      setNotice(`Status pesanan ${order.order_number} berhasil diperbarui.`)
+      setIsLoading(true)
+      setReloadKey((key) => key + 1)
     } catch (updateError) {
-      toast.error(getApiErrorMessage(updateError, 'Gagal memperbarui status pesanan.'))
+      setError(updateError.message)
     } finally {
       setBusyOrderId(null)
     }
@@ -195,11 +206,11 @@ export default function OrderManagement() {
         action={
           <button
             className={secondaryButtonClass}
-            disabled={isFetching}
-            onClick={() => refetch()}
+            disabled={isLoading}
+            onClick={reloadOrders}
             type="button"
           >
-            {isFetching ? 'Memuat…' : 'Muat ulang'}
+            {isLoading ? 'Memuat…' : 'Muat ulang'}
           </button>
         }
         description="Periksa detail pesanan dan perbarui status sesuai proses pemenuhan."
@@ -208,9 +219,20 @@ export default function OrderManagement() {
 
       {error && (
         <div className="mb-4">
-          <AlertMessage onRetry={() => refetch()}>
+          <AlertMessage
+            onRetry={() => {
+              setIsLoading(true)
+              setError('')
+              setReloadKey((key) => key + 1)
+            }}
+          >
             {error}
           </AlertMessage>
+        </div>
+      )}
+      {notice && (
+        <div className="mb-4">
+          <AlertMessage tone="success">{notice}</AlertMessage>
         </div>
       )}
 
@@ -227,6 +249,7 @@ export default function OrderManagement() {
             }`}
             key={chip.value || 'all'}
             onClick={() => {
+              setIsLoading(true)
               setStatusFilter(chip.value)
               setPage(1)
             }}
@@ -261,7 +284,7 @@ export default function OrderManagement() {
                         {order.order_number}
                       </p>
                       <p className="mb-0 mt-0.5 text-xs text-[#6e677a]">
-                        {formatPaymentMethod(order.payment_method)}
+                        {order.payment_method}
                       </p>
                     </td>
                     <td className="px-4 py-4">
@@ -316,7 +339,10 @@ export default function OrderManagement() {
             <Pagination
               currentPage={meta?.current_page || page}
               lastPage={meta?.last_page || 1}
-              onChange={(nextPage) => setPage(nextPage)}
+              onChange={(nextPage) => {
+                setIsLoading(true)
+                setPage(nextPage)
+              }}
               total={meta?.total ?? orders.length}
             />
           </div>
@@ -329,6 +355,7 @@ export default function OrderManagement() {
         <OrderDetailDialog
           onClose={() => setSelectedOrderId(null)}
           orderId={selectedOrderId}
+          token={token}
         />
       )}
     </>

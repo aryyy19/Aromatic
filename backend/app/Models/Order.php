@@ -8,12 +8,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
-    // Daftar nilai metode pembayaran yang diizinkan sesuai ENUM pada tabel orders
-    public const PAYMENT_METHODS = [
-        'qris',
-        'transfer_bank',
-    ];
-
     protected $fillable = [
         'user_id',
         'order_number',

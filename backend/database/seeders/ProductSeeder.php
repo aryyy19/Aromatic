@@ -145,11 +145,21 @@ class ProductSeeder extends Seeder
             ],
         ];
 
+        $imageByGender = [
+            'male' => '/images/ocean-mist.jpg',
+            'female' => '/images/velvet-noir.jpg',
+            'unisex' => '/images/rose-aura.jpg',
+            'gift' => '/images/amber-elixir.jpg',
+        ];
+
         foreach ($products as $item) {
             // Mencari ID kategori berdasarkan nama
             $category = Category::where('name', $item['category'])->firstOrFail();
 
-            // Membuat atau memperbarui produk berdasarkan nama
+            $existing = Product::where('name', $item['name'])->first();
+            $defaultImage = $imageByGender[$item['target_gender']] ?? '/images/velvet-noir.jpg';
+
+            // Membuat atau memperbarui produk berdasarkan nama tanpa menimpa gambar kustom yang sudah ada
             Product::updateOrCreate(
                 ['name' => $item['name']],
                 [
@@ -160,7 +170,7 @@ class ProductSeeder extends Seeder
                     'description' => $item['description'],
                     'price' => $item['price'],
                     'stock' => $item['stock'],
-                    'image' => null,
+                    'image' => $existing && $existing->image ? $existing->image : $defaultImage,
                     'is_active' => true,
                     'volume_ml' => $item['volume_ml'],
                 ]
