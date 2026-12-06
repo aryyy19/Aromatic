@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from '../../components/common/Icon'
 import formatPrice from '../../components/common/formatPrice'
-import {
-  getAdminCategories,
-  getAdminProducts,
-  saveAdminProduct,
-} from '../../api/adminApi'
+import { getAdminCategories, getAdminProducts } from '../../api/adminApi'
 import {
   AlertMessage,
   EmptyState,
@@ -16,9 +12,13 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
-import ProductForm from './ProductForm'
 
-export default function ProductGalleryPage({ token }) {
+export default function ProductGalleryPage({
+  initialNotice = '',
+  onAddProduct,
+  onEditProduct,
+  token,
+}) {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [meta, setMeta] = useState(null)
@@ -27,12 +27,8 @@ export default function ProductGalleryPage({ token }) {
   const [categoryId, setCategoryId] = useState('')
   const [galleryFilter, setGalleryFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [editingProduct, setEditingProduct] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -81,45 +77,13 @@ export default function ProductGalleryPage({ token }) {
     return products
   }, [galleryFilter, products])
 
-  async function handleSave(fields, image, galleryOptions) {
-    setIsSaving(true)
-    setError('')
-
-    try {
-      await saveAdminProduct(
-        token,
-        fields,
-        image,
-        editingProduct?.id,
-        galleryOptions,
-      )
-      setIsFormOpen(false)
-      setEditingProduct(null)
-      setNotice(
-        editingProduct
-          ? 'Foto dan galeri produk berhasil diperbarui.'
-          : 'Produk beserta galeri berhasil ditambahkan.',
-      )
-      setIsLoading(true)
-      setReloadKey((key) => key + 1)
-    } catch (saveError) {
-      setError(saveError.message)
-      throw saveError
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
   return (
     <>
       <PageHeading
         action={
           <button
             className={primaryButtonClass}
-            onClick={() => {
-              setEditingProduct(null)
-              setIsFormOpen(true)
-            }}
+            onClick={onAddProduct}
             type="button"
           >
             <Icon name="plus" size={16} />
@@ -143,9 +107,9 @@ export default function ProductGalleryPage({ token }) {
           </AlertMessage>
         </div>
       )}
-      {notice && (
+      {initialNotice && (
         <div className="mb-4">
-          <AlertMessage tone="success">{notice}</AlertMessage>
+          <AlertMessage tone="success">{initialNotice}</AlertMessage>
         </div>
       )}
 
@@ -249,7 +213,6 @@ export default function ProductGalleryPage({ token }) {
                       </strong>
                     </div>
 
-                    {/* Gallery Thumbnails Strip */}
                     <div className="mt-3 flex items-center gap-2">
                       {extraPhotos.length > 0 ? (
                         extraPhotos.slice(0, 4).map((url, idx) => (
@@ -274,10 +237,7 @@ export default function ProductGalleryPage({ token }) {
 
                     <button
                       className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#dfd2ef] bg-[#faf7fd] text-xs font-bold text-[#633e9e] transition-colors hover:bg-[#f0e6fa]"
-                      onClick={() => {
-                        setEditingProduct(product)
-                        setIsFormOpen(true)
-                      }}
+                      onClick={() => onEditProduct(product)}
                       type="button"
                     >
                       <Icon name="image" size={15} />
@@ -305,19 +265,6 @@ export default function ProductGalleryPage({ token }) {
         <EmptyState>
           Tidak ada produk yang cocok dengan filter galeri saat ini.
         </EmptyState>
-      )}
-
-      {isFormOpen && (
-        <ProductForm
-          categories={categories}
-          isSaving={isSaving}
-          onClose={() => {
-            setIsFormOpen(false)
-            setEditingProduct(null)
-          }}
-          onSave={handleSave}
-          product={editingProduct}
-        />
       )}
     </>
   )

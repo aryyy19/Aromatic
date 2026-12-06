@@ -92,6 +92,8 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
 
     // Mengelola produk
     Route::get('/products', [ProductController::class, 'adminIndex']);
+    Route::get('/products/{id}', [ProductController::class, 'adminShow']);
+    Route::post('/products/generate-description', [CompareAiController::class, 'generateProductDescription']);
     Route::post('/products', [ProductController::class, 'store']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);

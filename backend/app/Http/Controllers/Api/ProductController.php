@@ -112,6 +112,14 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
+    // Menampilkan detail satu produk untuk admin (termasuk yang nonaktif)
+    public function adminShow($id)
+    {
+        $product = Product::with('category')->findOrFail($id);
+
+        return new ProductResource($product);
+    }
+
     /**
      * Ekstrak path relatif storage disk 'public' dari URL penuh atau path tersimpan.
      */

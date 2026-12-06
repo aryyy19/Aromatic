@@ -101,6 +101,182 @@ class CompareAiController extends Controller
         ]);
     }
 
+    /**
+     * Membuat rekomendasi deskripsi produk parfum untuk admin dengan input JSON hemat token.
+     */
+    public function generateProductDescription(Request $request)
+    {
+        $validated = $request->validate([
+            'n' => 'required|string|max:150',
+            'b' => 'nullable|string|max:100',
+            'g' => 'nullable|string|max:15',
+            't' => 'nullable|string|max:100',
+            'v' => 'nullable|integer|min:1|max:65535',
+            'hint' => 'nullable|string|max:120',
+        ]);
+
+        $compactPayload = array_filter([
+            'n' => trim((string) $validated['n']),
+            'b' => isset($validated['b']) ? trim((string) $validated['b']) : null,
+            'g' => isset($validated['g']) ? trim((string) $validated['g']) : null,
+            't' => isset($validated['t']) ? trim((string) $validated['t']) : null,
+            'v' => isset($validated['v']) ? (int) $validated['v'] : null,
+            'hint' => isset($validated['hint']) ? trim((string) $validated['hint']) : null,
+        ], fn ($val) => $val !== null && $val !== '');
+
+        $compactJson = json_encode($compactPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $cacheKey = 'admin_ai_desc:' . hash('sha256', $compactJson);
+
+        if ($cached = Cache::get($cacheKey)) {
+            return response()->json([
+                'data' => [
+                    ...$cached,
+                    'cached' => true,
+                ],
+            ]);
+        }
+
+        $apiKey = (string) config('services.gemini.key');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
+        $fallbackReason = $apiKey === '' ? 'GEMINI_API_KEY belum diisi di backend/.env.' : null;
+
+        if ($apiKey !== '') {
+            $geminiResponse = $this->callGeminiDescription($apiKey, $model, $compactJson);
+            if ($geminiResponse['result'] !== null) {
+                Cache::put($cacheKey, $geminiResponse['result'], now()->addHours(24));
+
+                return response()->json([
+                    'data' => [
+                        ...$geminiResponse['result'],
+                        'cached' => false,
+                    ],
+                ]);
+            }
+            $fallbackReason = $geminiResponse['error'] ?? 'Gagal memanggil Gemini API.';
+        }
+
+        return response()->json([
+            'data' => [
+                ...$this->buildFallbackDescription($compactPayload, $fallbackReason),
+                'cached' => false,
+            ],
+        ]);
+    }
+
+    protected function callGeminiDescription(string $apiKey, string $model, string $compactJson): array
+    {
+        $endpoint = sprintf(
+            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+            urlencode($model)
+        );
+
+        $prompt = 'Buat deskripsi produk e-commerce parfum dlm Bahasa Indonesia (2-3 kalimat elegan, 30-55 kata) '
+            . 'berdasarkan JSON berikut. Gunakan "hint" jika ada. JSON: '
+            . $compactJson;
+
+        $generationConfig = [
+            'temperature' => 0.45,
+            'maxOutputTokens' => 160,
+            'responseMimeType' => 'application/json',
+            'responseSchema' => [
+                'type' => 'OBJECT',
+                'properties' => [
+                    'description' => ['type' => 'STRING'],
+                ],
+                'required' => ['description'],
+            ],
+        ];
+
+        if (str_contains($model, '2.5')) {
+            $generationConfig['thinkingConfig'] = ['thinkingBudget' => 0];
+        }
+
+        try {
+            $response = Http::timeout(12)
+                ->withHeaders([
+                    'x-goog-api-key' => $apiKey,
+                    'Content-Type' => 'application/json',
+                ])
+                ->post($endpoint, [
+                    'contents' => [
+                        [
+                            'role' => 'user',
+                            'parts' => [['text' => $prompt]],
+                        ],
+                    ],
+                    'generationConfig' => $generationConfig,
+                ]);
+
+            if (!$response->successful()) {
+                $apiError = $response->json('error.message') ?? ('HTTP ' . $response->status());
+                Log::warning('Gemini product description error', [
+                    'status' => $response->status(),
+                    'model' => $model,
+                    'message' => $apiError,
+                ]);
+
+                return [
+                    'result' => null,
+                    'error' => "Gemini API ({$model}): {$apiError}",
+                ];
+            }
+
+            $text = $response->json('candidates.0.content.parts.0.text');
+            $parsed = is_string($text) ? json_decode($text, true) : null;
+            if (!is_array($parsed) || empty($parsed['description'])) {
+                return [
+                    'result' => null,
+                    'error' => 'Format deskripsi dari Gemini tidak valid.',
+                ];
+            }
+
+            $usage = $response->json('usageMetadata') ?? [];
+
+            return [
+                'result' => [
+                    'description' => trim((string) $parsed['description']),
+                    'source' => 'gemini',
+                    'model' => $model,
+                    'token_usage' => [
+                        'input_tokens' => (int) ($usage['promptTokenCount'] ?? 0),
+                        'output_tokens' => (int) ($usage['candidatesTokenCount'] ?? 0),
+                        'total_tokens' => (int) ($usage['totalTokenCount'] ?? 0),
+                    ],
+                ],
+                'error' => null,
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Gemini product description exception', ['message' => $e->getMessage()]);
+
+            return [
+                'result' => null,
+                'error' => 'Koneksi ke Gemini API gagal: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    protected function buildFallbackDescription(array $compactPayload, ?string $reason = null): array
+    {
+        $name = $compactPayload['n'];
+        $brand = !empty($compactPayload['b']) ? " dari {$compactPayload['b']}" : '';
+        $type = !empty($compactPayload['t']) ? " dengan karakter {$compactPayload['t']}" : '';
+        $genderMap = ['male' => 'pria', 'female' => 'wanita', 'unisex' => 'pria maupun wanita'];
+        $gender = $genderMap[strtolower((string) ($compactPayload['g'] ?? 'unisex'))] ?? 'sehari-hari';
+        $hint = !empty($compactPayload['hint']) ? " Ideal untuk {$compactPayload['hint']}." : '';
+
+        return [
+            'description' => "{$name}{$brand} menghadirkan komposisi aroma memikat{$type} yang dirancang untuk {$gender}. Memberikan kesan elegan dan percaya diri sepanjang hari.{$hint}",
+            'source' => 'local',
+            'fallback_reason' => $reason,
+            'model' => null,
+            'token_usage' => [
+                'input_tokens' => 0,
+                'output_tokens' => 0,
+                'total_tokens' => 0,
+            ],
+        ];
+    }
+
     protected function callGemini(string $apiKey, string $model, string $compactJson, array $products): array
     {
         $endpoint = sprintf(

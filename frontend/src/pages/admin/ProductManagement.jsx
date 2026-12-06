@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
+import Icon from '../../components/common/Icon'
 import formatPrice from '../../components/common/formatPrice'
 import {
   deleteAdminProduct,
   getAdminCategories,
   getAdminProducts,
-  saveAdminProduct,
 } from '../../api/adminApi'
 import {
   AlertMessage,
@@ -16,9 +16,13 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '../../components/admin/AdminShared'
-import ProductForm from './ProductForm'
 
-export default function ProductManagement({ addProductSignal = 0, token }) {
+export default function ProductManagement({
+  initialNotice = '',
+  onAddProduct,
+  onEditProduct,
+  token,
+}) {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [meta, setMeta] = useState(null)
@@ -27,23 +31,11 @@ export default function ProductManagement({ addProductSignal = 0, token }) {
   const [categoryId, setCategoryId] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [productToEdit, setProductToEdit] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(addProductSignal > 0)
-  const [lastSignal, setLastSignal] = useState(addProductSignal)
   const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
   const [busyProductId, setBusyProductId] = useState(null)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(initialNotice)
   const [reloadKey, setReloadKey] = useState(0)
-
-  if (addProductSignal !== lastSignal) {
-    setLastSignal(addProductSignal)
-    if (addProductSignal > 0) {
-      setProductToEdit(null)
-      setIsFormOpen(true)
-    }
-  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -97,31 +89,6 @@ export default function ProductManagement({ addProductSignal = 0, token }) {
     setSearch(searchInput.trim())
   }
 
-  async function handleSave(fields, image, galleryOptions) {
-    setIsSaving(true)
-    setError('')
-
-    try {
-      await saveAdminProduct(
-        token,
-        fields,
-        image,
-        productToEdit?.id,
-        galleryOptions,
-      )
-      setIsFormOpen(false)
-      setProductToEdit(null)
-      setNotice(productToEdit ? 'Produk berhasil diperbarui.' : 'Produk berhasil ditambahkan.')
-      setIsLoading(true)
-      setReloadKey((key) => key + 1)
-    } catch (saveError) {
-      setError(saveError.message)
-      throw saveError
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
   async function handleDelete(product) {
     if (!window.confirm(`Hapus produk "${product.name}"?`)) return
 
@@ -147,17 +114,15 @@ export default function ProductManagement({ addProductSignal = 0, token }) {
         action={
           <button
             className={primaryButtonClass}
-            onClick={() => {
-              setProductToEdit(null)
-              setIsFormOpen(true)
-            }}
+            onClick={onAddProduct}
             type="button"
           >
-            Tambah produk
+            <Icon name="plus" size={16} />
+            <span>Tambah produk</span>
           </button>
         }
         description="Tambah, ubah, dan atur ketersediaan produk di katalog."
-        title="Produk"
+        title="Kelola Produk"
       />
 
       {error && (
@@ -297,10 +262,7 @@ export default function ProductManagement({ addProductSignal = 0, token }) {
                       <div className="inline-flex gap-2">
                         <button
                           className={secondaryButtonClass}
-                          onClick={() => {
-                            setProductToEdit(product)
-                            setIsFormOpen(true)
-                          }}
+                          onClick={() => onEditProduct(product)}
                           type="button"
                         >
                           Ubah
@@ -338,19 +300,6 @@ export default function ProductManagement({ addProductSignal = 0, token }) {
             ? 'Tidak ada produk yang cocok dengan pencarian atau kategori ini.'
             : 'Belum ada produk. Tambahkan produk untuk mulai mengisi katalog.'}
         </EmptyState>
-      )}
-
-      {isFormOpen && (
-        <ProductForm
-          categories={categories}
-          isSaving={isSaving}
-          onClose={() => {
-            setIsFormOpen(false)
-            setProductToEdit(null)
-          }}
-          onSave={handleSave}
-          product={productToEdit}
-        />
       )}
     </>
   )

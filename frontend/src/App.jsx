@@ -54,7 +54,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
-  if (pathname === '/admin') {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     if (auth.isCheckingAuth) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-[#fcf8f2] text-sm text-[#675a4e]">
@@ -93,7 +93,7 @@ function App() {
       )
     }
 
-    return <AdminApp auth={auth} onNavigate={navigate} />
+    return <AdminApp auth={auth} onNavigate={navigate} pathname={pathname} />
   }
 
   if (pathname === '/login' || pathname === '/register') {

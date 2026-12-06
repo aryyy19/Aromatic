@@ -112,6 +112,30 @@ export function getAdminProducts(token, filters, signal) {
   return request(path, { signal, token })
 }
 
+export function getAdminProduct(token, productId, signal) {
+  return request(`/admin/products/${productId}`, { signal, token })
+}
+
+export function generateAdminProductDescription(token, productData, signal) {
+  const payload = {
+    n: String(productData.name || '').trim().slice(0, 150),
+    ...(productData.brand ? { b: String(productData.brand).trim().slice(0, 100) } : {}),
+    ...(productData.target_gender ? { g: productData.target_gender } : {}),
+    ...(productData.fragrance_type
+      ? { t: String(productData.fragrance_type).trim().slice(0, 100) }
+      : {}),
+    ...(productData.volume_ml ? { v: Number(productData.volume_ml) } : {}),
+    ...(productData.hint ? { hint: String(productData.hint).trim().slice(0, 120) } : {}),
+  }
+
+  return request('/admin/products/generate-description', {
+    body: payload,
+    method: 'POST',
+    signal,
+    token,
+  })
+}
+
 export function saveAdminProduct(
   token,
   fields,
