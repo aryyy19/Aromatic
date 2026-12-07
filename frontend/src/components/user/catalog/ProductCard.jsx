@@ -1,9 +1,13 @@
-import Icon from '../../admin/AdminIcon'
-import ProductImage from './ProductImage'
-import formatPrice from '../../admin/formatPrice'
+import Icon from '../../shared/Icon'
+import ProductImage from '../../shared/ProductImage'
+import formatPrice from '../../../utils/formatPrice'
 import { getGenderLabel } from '../../../utils/catalogData'
 
 export default function ProductCard({
+  compact = false,
+  disabled = false,
+  openButtonRef,
+  onRemove,
   onAddToCart,
   onBuyNow,
   onOpen,
@@ -11,6 +15,25 @@ export default function ProductCard({
 }) {
   const stockCount = Number(product?.stock) || 0
   const isOutOfStock = stockCount < 1
+
+  if (compact) {
+    return (
+      <div className="relative min-w-0">
+      <button ref={openButtonRef} disabled={disabled} type="button" onClick={() => onOpen(product)} aria-label={onRemove ? `Ganti ${product.name}` : `Pilih ${product.name}`} className={`flex w-full min-w-0 items-center gap-3 rounded-xl border border-[#e9e4ee] bg-white p-2.5 text-left transition hover:border-[#b9a2d3] hover:bg-[#fcfafd] focus-visible:outline-2 focus-visible:outline-[#633e9e] disabled:opacity-50 ${onRemove ? 'pr-8' : ''}`}>
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#f5f0fa]">
+          <ProductImage product={product} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[10px] text-[#7c7488]">{product.brand || 'Aromatic'}</p>
+          <h3 className="line-clamp-2 text-xs font-semibold text-[#181322]">{product.name}</h3>
+          <p className="mt-1 text-xs font-semibold text-[#633e9e]">{formatPrice(product.price)}</p>
+          {isOutOfStock && <p className="text-[10px] text-[#7c7488]">Stok habis</p>}
+        </div>
+      </button>
+      {onRemove && <button type="button" disabled={disabled} onClick={onRemove} aria-label={`Hapus ${product.name}`} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full text-[#7c7488] hover:bg-[#f3edf9] hover:text-[#633e9e] disabled:opacity-50"><Icon name="close" size={14} /></button>}
+      </div>
+    )
+  }
 
   return (
     <article className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-[#efeaf5] bg-white p-2.5 shadow-[0_4px_14px_rgba(24,19,34,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dfd2ef] hover:shadow-[0_12px_28px_rgba(99,62,158,0.1)] sm:p-3.5">

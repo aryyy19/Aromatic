@@ -1,5 +1,5 @@
-import Icon from '../../admin/AdminIcon'
-import formatPrice from '../../admin/formatPrice'
+import Icon from '../../shared/Icon'
+import formatPrice from '../../../utils/formatPrice'
 
 export default function HeroBanner({
   featuredProduct,
@@ -9,22 +9,17 @@ export default function HeroBanner({
   return (
     <section aria-labelledby="store-brand-title">
       {/* Main E-Commerce Promo Banner */}
-      <div className="relative grid min-h-[180px] grid-cols-1 items-center gap-4 overflow-hidden rounded-2xl border border-[#ece3f6] bg-gradient-to-br from-[#faf8fd] via-[#f4effa] to-[#ebe2f6] p-4 shadow-[0_8px_24px_rgba(99,62,158,0.06)] sm:grid-cols-[1.25fr_0.95fr] sm:rounded-3xl sm:p-6 lg:p-7">
+      <div className="relative grid min-h-[180px] grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border border-[#ece3f6] bg-gradient-to-br from-[#faf8fd] via-[#f4effa] to-[#ebe2f6] p-5 shadow-[0_8px_24px_rgba(99,62,158,0.06)] sm:grid-cols-[1.25fr_0.95fr] sm:rounded-3xl sm:p-6 lg:gap-8 lg:p-8">
         <div className="relative z-10">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold tracking-wider text-[#633e9e] uppercase shadow-2xs">
-            <Icon name="sparkles" size={13} />
-            <span>Koleksi Parfum Pilihan</span>
-          </span>
-
           <h1
-            className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-[#181322] sm:text-3xl lg:text-[34px]"
+            className="text-2xl font-extrabold leading-tight tracking-tight text-[#181322] sm:text-3xl lg:text-[34px]"
             id="store-brand-title"
           >
             Temukan Aroma Khas Untuk Setiap Suasana
           </h1>
 
-          <p className="mt-2 max-w-md text-xs leading-relaxed text-[#5c5568] sm:text-sm">
-            Koleksi Eau de Parfum & Eau de Toilette terkurasi dengan ketahanan aroma optimal, siap kirim aman ke seluruh Indonesia.
+          <p className="mt-3 max-w-md text-xs leading-relaxed text-[#5c5568] sm:text-sm">
+            Pilih Eau de Parfum atau Eau de Toilette favorit Anda. Lengkapi setiap penampilan dengan aroma yang sesuai karakter, dari aktivitas harian hingga momen istimewa.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2.5">

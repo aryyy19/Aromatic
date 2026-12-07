@@ -10,14 +10,19 @@ async function adminProductRequest(path, { data, method = 'GET', params, signal,
 }
 
 // Ambil daftar produk toko dengan filter dari halaman.
-async function getProducts(filters = {}, signal) {
+async function getProductsPage(filters = {}, signal) {
   const params = { per_page: 24 }
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== '' && value !== undefined && value !== null) params[key] = value
   })
   const response = await apiClient.get('/products', { params, signal })
   if (!Array.isArray(response.data?.data)) throw new Error('Respons API produk tidak sesuai format.')
-  return response.data.data
+  return response.data
+}
+
+async function getProducts(filters = {}, signal) {
+  const response = await getProductsPage(filters, signal)
+  return response.data
 }
 
 // Ambil detail produk berdasarkan ID atau slug.
@@ -181,7 +186,8 @@ export function ProductProvider({ children }) {
   async function generateProductDescription(token, data, signal) {
     try {
       const result = await generateAdminProductDescription(token, data, signal)
-      toast.success('Deskripsi produk berhasil dibuat.')
+      if (result?.data?.source === 'gemini') toast.success('Deskripsi AI berhasil dibuat.')
+      else toast('Draf dasar dibuat. AI belum tersedia.')
       return result
     } catch (error) {
       toast.error(error.message || 'Gagal membuat deskripsi produk.')
@@ -193,23 +199,13 @@ export function ProductProvider({ children }) {
   const value = useMemo(() => ({
     // Daftar katalog sudah dikelola useQuery pada CatalogProvider.
     getProducts,
+    getProductsPage,
     // Halaman detail mengelola cache dan pembatalan request dengan useQuery.
     getProductByIdentifier,
-    getAdminProducts: (token, filters = {}, signal) => queryClient.fetchQuery({
-      queryKey: ['adminProducts', token, filters],
-      queryFn: ({ signal: querySignal }) => getAdminProducts(token, filters, signal || querySignal),
-      staleTime: 0,
-    }),
-    getAdminStats: (token, signal) => queryClient.fetchQuery({
-      queryKey: ['adminStats', token],
-      queryFn: ({ signal: querySignal }) => getAdminStats(token, signal || querySignal),
-      staleTime: 0,
-    }),
-    getAdminProduct: (token, productId, signal) => queryClient.fetchQuery({
-      queryKey: ['adminProduct', token, productId],
-      queryFn: ({ signal: querySignal }) => getAdminProduct(token, productId, signal || querySignal),
-      staleTime: 0,
-    }),
+    getAdminProducts,
+    // Dashboard mengelola cache melalui useQuery; hindari fetchQuery bersarang dengan key yang sama.
+    getAdminStats,
+    getAdminProduct,
     saveProduct: saveProduct.mutateAsync,
     deleteProduct: deleteProduct.mutateAsync,
     generateProductDescription,

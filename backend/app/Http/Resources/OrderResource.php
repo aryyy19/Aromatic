@@ -16,6 +16,7 @@ class OrderResource extends JsonResource
             'total_price' => $this->total_price,
             'status' => $this->status,
             'payment_method' => $this->payment_method,
+            'recipient_name' => $this->recipient_name,
             'shipping_address' => $this->shipping_address,
             // Kembalikan nomor sebagai teks; pesanan lama dapat bernilai NULL.
             'phone_number' => $this->phone_number,

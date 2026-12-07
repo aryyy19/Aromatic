@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import Icon from '../admin/AdminIcon'
-import formatPrice from '../admin/formatPrice'
-import ProductImage from './catalog/ProductImage'
+import Icon from '../shared/Icon'
+import formatPrice from '../../utils/formatPrice'
+import ProductImage from '../shared/ProductImage'
 
 // Pop-up bersama untuk memilih jumlah sebelum produk dimasukkan ke keranjang.
 export default function AddToCartModal({ product, initialQuantity = 1, cartQuantity = 0, error, onConfirm, onClose }) {

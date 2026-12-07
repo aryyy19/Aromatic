@@ -1,8 +1,7 @@
-import Icon from '../admin/AdminIcon'
+import Icon from '../shared/Icon'
 
 export default function BottomNavigation({
   activeTab,
-  compareCount = 0,
   isCompareActive = false,
   onCompareOpen,
   onTabChange,
@@ -10,6 +9,7 @@ export default function BottomNavigation({
   const navItems = [
     { id: 'home', label: 'BERANDA', icon: 'home' },
     { id: 'explore', label: 'KATALOG', icon: 'search' },
+    { id: 'chatbot', label: 'CHATBOT', icon: 'chat' },
   ]
 
   return (
@@ -62,7 +62,6 @@ export default function BottomNavigation({
           >
             <span className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${isCompareActive ? 'bg-[#e7dcf5] text-[#633e9e]' : 'text-[#d4cde0] hover:text-white'}`}>
               <Icon name="compare" size={18} strokeWidth={1.8} />
-              {compareCount > 0 && <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#7c52bd] px-1 text-[9px] font-bold text-white">{compareCount}</span>}
             </span>
             <span className={`text-[10px] font-semibold tracking-wider ${isCompareActive ? 'text-white' : 'text-[#b8b0c7]'}`}>BANDINGKAN</span>
           </button>

@@ -24,22 +24,17 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 // Kategori
-Route::get('/categories', [CategoryController::class, 'index']);
-Route::get('/categories/{id}', [CategoryController::class, 'show']);
+Route::apiResource('categories', CategoryController::class)
+    ->parameters(['categories' => 'id'])->only(['index', 'show']);
 
 // Produk
-Route::get('/products', [ProductController::class, 'index']);
-Route::get('/products/{id}', [ProductController::class, 'show']);
+Route::apiResource('products', ProductController::class)
+    ->parameters(['products' => 'id'])->only(['index', 'show']);
 
 // FAQ
-Route::get('/faqs', [FaqController::class, 'index']);
-Route::get('/faqs/{id}', [FaqController::class, 'show']);
+Route::apiResource('faqs', FaqController::class)
+    ->parameters(['faqs' => 'id'])->only(['index', 'show']);
 
-// Chatbot
-Route::post('/chatbot', [ChatbotController::class, 'chat']);
-
-// Rekomendasi AI perbandingan produk (Gemini hemat token)
-Route::post('/compare/recommend', [CompareAiController::class, 'recommend']);
 
 
 /*
@@ -54,9 +49,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Autentikasi pengguna
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::patch('/user/profile', [AuthController::class, 'updateProfile']);
+    Route::put('/user/password', [AuthController::class, 'updatePassword'])->middleware('throttle:6,1');
 
     // Fitur belanja khusus pelanggan (ditolak untuk akun admin)
     Route::middleware('customer')->group(function () {
+        // Chat dan perbandingan hanya tersedia untuk pelanggan yang sudah login.
+        Route::post('/chatbot', [ChatbotController::class, 'chat'])->middleware('throttle:20,1');
+        Route::post('/compare/recommend', [CompareAiController::class, 'recommend']);
         // Keranjang belanja
         Route::get('/cart', [CartController::class, 'index']);
         Route::post('/cart', [CartController::class, 'store']);
@@ -70,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Riwayat pesanan pengguna
         Route::get('/orders', [OrderController::class, 'index']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
+        Route::patch('/orders/{id}/cancel', [OrderController::class, 'cancel']);
     });
 
 });
@@ -82,28 +83,25 @@ Route::middleware('auth:sanctum')->group(function () {
 | Endpoint khusus admin.
 */
 
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->name('admin.')->group(function () {
 
     // Statistik penjualan & ringkasan dashboard
-    Route::get('/stats', [OrderController::class, 'adminStats']);
+    Route::get('/stats', [OrderController::class, 'adminStats'])->name('adminStats');
 
     // Mengelola kategori
-    Route::get('/categories', [CategoryController::class, 'index']);
-    Route::post('/categories', [CategoryController::class, 'store']);
-    Route::put('/categories/{id}', [CategoryController::class, 'update']);
-    Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+    Route::apiResource('categories', CategoryController::class)
+        ->parameters(['categories' => 'id'])->except(['show']);
 
     // Mengelola produk
-    Route::get('/products', [ProductController::class, 'adminIndex']);
-    Route::get('/products/{id}', [ProductController::class, 'adminShow']);
-    Route::post('/products/generate-description', [CompareAiController::class, 'generateProductDescription']);
-    Route::post('/products', [ProductController::class, 'store']);
-    Route::put('/products/{id}', [ProductController::class, 'update']);
-    Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+    Route::get('/products', [ProductController::class, 'adminIndex'])->name('products.adminIndex');
+    Route::get('/products/{id}', [ProductController::class, 'adminShow'])->name('products.adminShow');
+    Route::post('/products/generate-description', [CompareAiController::class, 'generateProductDescription'])->name('products.generateProductDescription');
+    Route::apiResource('products', ProductController::class)
+        ->parameters(['products' => 'id'])->only(['store', 'update', 'destroy']);
 
     // Mengelola pesanan
-    Route::get('/orders', [OrderController::class, 'adminIndex']);
-    Route::get('/orders/{id}', [OrderController::class, 'adminShow']);
-    Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus']);
+    Route::get('/orders', [OrderController::class, 'adminIndex'])->name('orders.adminIndex');
+    Route::get('/orders/{id}', [OrderController::class, 'adminShow'])->name('orders.adminShow');
+    Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
 
 });

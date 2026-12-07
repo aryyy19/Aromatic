@@ -1,4 +1,4 @@
-import Icon from '../../admin/AdminIcon'
+import Icon from '../../shared/Icon'
 
 export default function SearchToolbar({
   apiCategories = [],

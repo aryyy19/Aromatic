@@ -1,4 +1,4 @@
-import Icon from '../../admin/AdminIcon'
+import Icon from '../../shared/Icon'
 
 // Fungsi ProductSkeletonGrid menangani satu langkah pada fitur terkait.
 export function ProductSkeletonGrid() {

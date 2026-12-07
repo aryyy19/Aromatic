@@ -25,8 +25,8 @@ class OrderPhoneCheckoutTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Parfum Uji Telepon ' . Str::uuid(),
             'brand' => 'Brand Pengujian',
-            'target_gender' => 'unisex',
-            'fragrance_type' => 'Eau de Parfum',
+            'target_gender' => 'unisex', 'fragrance_type' => 'Eau de Parfum',
+            
             'description' => 'Produk sementara untuk menguji nomor telepon pesanan.',
             'price' => 150000,
             'stock' => 10,
@@ -43,6 +43,7 @@ class OrderPhoneCheckoutTest extends TestCase
         [$user, $product] = $this->prepareCheckout();
         $payload = [
             'payment_method' => $direct ? 'qris' : 'transfer_bank',
+            'recipient_name' => 'Penerima Uji',
             'shipping_address' => 'Alamat pengujian nomor telepon.',
             'phone_number' => $phoneNumber,
             'notes' => 'Catatan pengujian nomor telepon.',
