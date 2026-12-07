@@ -3,7 +3,7 @@ import axios from 'axios'
 
 // Buat satu client agar alamat API dan header konsisten di seluruh aplikasi.
 const apiClient = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, ''),
+  baseURL: (import.meta.env.VITE_API_BASE_URL || 'http://api.darmatanaya.id/api').replace(/\/$/, ''),
   headers: { Accept: 'application/json' },
 })
 
