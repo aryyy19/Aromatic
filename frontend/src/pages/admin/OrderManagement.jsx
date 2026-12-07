@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import formatPrice from '../../components/common/formatPrice'
-import { getAdminOrder, getAdminOrders, updateAdminOrderStatus } from '../../api/adminApi'
+import { useCallback, useEffect, useState } from 'react'
+import formatPrice from '../../components/admin/formatPrice'
+import { getPaymentMethodLabel, useOrders } from '../../utils/OrderContext'
 import {
   AlertMessage,
   EmptyState,
@@ -18,10 +18,12 @@ const orderStatuses = [
   { value: 'cancelled', label: 'Dibatalkan' },
 ]
 
+// Fungsi statusLabel menangani satu langkah pada fitur terkait.
 function statusLabel(status) {
   return orderStatuses.find((item) => item.value === status)?.label || status
 }
 
+// Fungsi formatDate menangani satu langkah pada fitur terkait.
 function formatDate(value) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -32,14 +34,16 @@ function formatDate(value) {
   }).format(date)
 }
 
-function OrderDetailDialog({ onClose, orderId, token }) {
+// Fungsi OrderDetailDialog menangani satu langkah pada fitur terkait.
+function OrderDetailDialog({ onClose, orderId }) {
+  const orderApi = useOrders()
   const [order, setOrder] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     const controller = new AbortController()
-    getAdminOrder(token, orderId, controller.signal)
+    orderApi.getAdminOrder(orderId, controller.signal)
       .then((response) => setOrder(response.data))
       .catch((requestError) => {
         if (requestError.name !== 'AbortError') setError(requestError.message)
@@ -49,7 +53,7 @@ function OrderDetailDialog({ onClose, orderId, token }) {
       })
 
     return () => controller.abort()
-  }, [orderId, token])
+  }, [orderApi, orderId])
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#181322]/45 p-0 sm:items-center sm:p-5">
@@ -96,7 +100,7 @@ function OrderDetailDialog({ onClose, orderId, token }) {
               <div>
                 <dt className="text-xs text-[#6e677a]">Metode pembayaran</dt>
                 <dd className="mb-0 mt-1 text-[#181322]">
-                  {order.payment_method}
+                  {getPaymentMethodLabel(order.payment_method)}
                 </dd>
               </div>
               <div>
@@ -147,7 +151,9 @@ function OrderDetailDialog({ onClose, orderId, token }) {
   )
 }
 
-export default function OrderManagement({ token }) {
+export default function OrderManagement() {
+  const orderApi = useOrders()
+  const loadAdminOrders = useCallback((filters, signal) => orderApi.getAdminOrders(filters, signal), [orderApi])
   const [orders, setOrders] = useState([])
   const [meta, setMeta] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
@@ -162,7 +168,7 @@ export default function OrderManagement({ token }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    getAdminOrders(token, { page, status: statusFilter }, controller.signal)
+    loadAdminOrders({ page, status: statusFilter }, controller.signal)
       .then((response) => {
         setOrders(response.data)
         setMeta(response.meta)
@@ -175,21 +181,23 @@ export default function OrderManagement({ token }) {
       })
 
     return () => controller.abort()
-  }, [page, reloadKey, statusFilter, token])
+  }, [loadAdminOrders, page, reloadKey, statusFilter])
 
-  function reloadOrders() {
+  // Fungsi reloadOrders menangani satu langkah pada fitur terkait.
+function reloadOrders() {
     setError('')
     setIsLoading(true)
     setReloadKey((key) => key + 1)
   }
 
-  async function handleStatusChange(order, status) {
+  // Fungsi handleStatusChange menangani satu langkah pada fitur terkait.
+async function handleStatusChange(order, status) {
     setBusyOrderId(order.id)
     setError('')
     setNotice('')
 
     try {
-      await updateAdminOrderStatus(token, order.id, status)
+      await orderApi.updateAdminOrderStatus({ orderId: order.id, status })
       setNotice(`Status pesanan ${order.order_number} berhasil diperbarui.`)
       setIsLoading(true)
       setReloadKey((key) => key + 1)
@@ -284,7 +292,7 @@ export default function OrderManagement({ token }) {
                         {order.order_number}
                       </p>
                       <p className="mb-0 mt-0.5 text-xs text-[#6e677a]">
-                        {order.payment_method}
+                        {getPaymentMethodLabel(order.payment_method)}
                       </p>
                     </td>
                     <td className="px-4 py-4">
@@ -355,7 +363,6 @@ export default function OrderManagement({ token }) {
         <OrderDetailDialog
           onClose={() => setSelectedOrderId(null)}
           orderId={selectedOrderId}
-          token={token}
         />
       )}
     </>

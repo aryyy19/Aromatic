@@ -1,6 +1,7 @@
 const ADDRESS_BOOK_PREFIX = 'aromatic_saved_addresses_'
 const DIRECT_CHECKOUT_KEY = 'aromatic_direct_checkout_item'
 
+// Fungsi getStorageKey menangani satu langkah pada fitur terkait.
 function getStorageKey(userId) {
   return `${ADDRESS_BOOK_PREFIX}${userId || 'guest'}`
 }

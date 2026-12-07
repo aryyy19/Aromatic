@@ -1,18 +1,22 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
-import StoreLayout from './layouts/PublicLayout'
-import HomePage from './pages/public/HomePage'
-import LoginPage from './pages/public/LoginPage'
-import ProductDetailPage from './pages/public/ProductDetailPage'
-import ProfilePage from './pages/public/ProfilePage'
-import CheckoutPage from './pages/public/CheckoutPage'
-import ComparePage from './pages/public/ComparePage'
-import CompareBar from './components/catalog/CompareBar'
-import CartDrawer from './components/common/CartDrawer'
-import { AuthContext } from './context/authState'
-import { CatalogContext } from './context/catalogState'
+import StoreLayout from './layouts/user/UserLayout'
+import HomePage from './pages/user/HomePage'
+import CatalogPage from './pages/user/CatalogPage'
+import WishlistPage from './pages/user/WishlistPage'
+import LoginPage from './pages/user/LoginPage'
+import ProductDetailPage from './pages/user/ProductDetailPage'
+import ProfilePage from './pages/user/ProfilePage'
+import CheckoutPage from './pages/user/CheckoutPage'
+import ComparePage from './pages/user/ComparePage'
+import CartDrawer from './components/user/CartDrawer'
+import AddToCartModal from './components/user/AddToCartModal'
+import { AuthContext } from './utils/AuthContext'
+import { CatalogContext } from './utils/ProductState'
 import { CatalogProvider } from './context/CatalogContext'
-import { StoreContext } from './context/storeState'
+import { StoreContext } from './utils/CartState'
 import { StoreProvider } from './context/StoreContext'
+import { CartProvider } from './utils/CartContext'
+import { OrderProvider } from './utils/OrderContext'
 import AdminApp from './pages/admin/AdminApp'
 import {
   clearDirectCheckoutItem,
@@ -20,10 +24,12 @@ import {
   saveDirectCheckoutItem,
 } from './utils/shippingStorage'
 
+// Fungsi normalizePathname menangani satu langkah pada fitur terkait.
 function normalizePathname(pathname) {
   return pathname.replace(/\/+$/, '') || '/'
 }
 
+// Fungsi App menangani satu langkah pada fitur terkait.
 function App() {
   const [pathname, setPathname] = useState(() =>
     normalizePathname(window.location.pathname),
@@ -32,7 +38,8 @@ function App() {
   const auth = useContext(AuthContext)
 
   useEffect(() => {
-    function handlePopState() {
+    // Fungsi handlePopState menangani satu langkah pada fitur terkait.
+function handlePopState() {
       setPathname(normalizePathname(window.location.pathname))
       setLocationSearch(window.location.search)
     }
@@ -117,30 +124,36 @@ function App() {
   )
 }
 
+// Fungsi Storefront menangani satu langkah pada fitur terkait.
 function Storefront({ auth, locationSearch, onNavigate, pathname }) {
   const isAdmin = auth.user?.role === 'admin'
   const isCustomerSession = Boolean(auth.token && auth.user && !isAdmin)
 
   return (
-    <StoreProvider
-      isAdmin={isAdmin}
-      isCustomerSession={isCustomerSession}
-      key={`${auth.token || 'guest'}-${auth.user?.role || 'pending'}`}
-      token={auth.token}
-    >
-      <CatalogProvider>
-        <StorefrontContent
-          auth={auth}
+    <CartProvider enabled={isCustomerSession && !isAdmin} token={auth.token}>
+      <OrderProvider enabled={isCustomerSession && !isAdmin} token={auth.token}>
+        <StoreProvider
           isAdmin={isAdmin}
-          locationSearch={locationSearch}
-          onNavigate={onNavigate}
-          pathname={pathname}
-        />
-      </CatalogProvider>
-    </StoreProvider>
+          isCustomerSession={isCustomerSession}
+          key={`${auth.token || 'guest'}-${auth.user?.role || 'pending'}`}
+          token={auth.token}
+        >
+          <CatalogProvider>
+            <StorefrontContent
+              auth={auth}
+              isAdmin={isAdmin}
+              locationSearch={locationSearch}
+              onNavigate={onNavigate}
+              pathname={pathname}
+            />
+          </CatalogProvider>
+        </StoreProvider>
+      </OrderProvider>
+    </CartProvider>
   )
 }
 
+// Fungsi StorefrontContent menangani satu langkah pada fitur terkait.
 function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname }) {
   const catalog = useContext(CatalogContext)
   const {
@@ -163,8 +176,8 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
     wishlistIds,
   } = useContext(StoreContext)
   const [activeTab, setActiveTab] = useState('home')
-  const [showAllHome, setShowAllHome] = useState(false)
   const [isCartOpen, setIsCartOpen] = useState(false)
+  const [cartSelection, setCartSelection] = useState(null)
   const [cartInitialStep, setCartInitialStep] = useState('cart')
   const [directCheckoutItem, setDirectCheckoutItem] = useState(() =>
     readDirectCheckoutItem(),
@@ -176,34 +189,37 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
   const isProfileRoute = pathname === '/profile' || pathname === '/dashboard'
   const isCheckoutRoute = pathname === '/checkout'
   const isCompareRoute = pathname === '/compare'
+  const isCatalogRoute = pathname === '/catalog'
   const compareIds = compareProducts.map((item) => item.id)
   const checkoutMode =
     new URLSearchParams(locationSearch).get('mode') === 'direct'
       ? 'direct'
       : 'cart'
 
-  function openProductPage(product) {
+  // Fungsi openProductPage menangani satu langkah pada fitur terkait.
+function openProductPage(product) {
     if (!product) return
     const identifier = product.slug || product.id
     onNavigate(`/product/${encodeURIComponent(identifier)}`)
   }
 
-  function compareProduct(product) {
+  // Fungsi compareProduct menangani satu langkah pada fitur terkait.
+function compareProduct(product) {
     if (!product) return
     selectForCompare(product)
     onNavigate('/compare')
   }
 
-  async function addToCart(product, quantityToAdd = 1) {
-    if (isAdmin || product.stock < 1) return
-    const ok = await addItem(product, quantityToAdd)
-    if (ok !== false) {
-      setCartInitialStep('cart')
-      setIsCartOpen(true)
-    }
+  // Buka pemilih jumlah yang sama dari setiap halaman produk.
+  function addToCart(product, quantityToAdd = 1) {
+    if (isAdmin || !product || product.stock < 1) return
+    clearCartError()
+    setIsCartOpen(false)
+    setCartSelection({ product, quantity: quantityToAdd })
   }
 
-  function buyNow(product, quantityToAdd = 1) {
+  // Fungsi buyNow menangani satu langkah pada fitur terkait.
+function buyNow(product, quantityToAdd = 1) {
     if (isAdmin || !product || product.stock < 1) return
     const nextDirect = {
       product,
@@ -215,7 +231,8 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
     onNavigate('/checkout?mode=direct')
   }
 
-  function updateDirectQuantity(nextQty) {
+  // Fungsi updateDirectQuantity menangani satu langkah pada fitur terkait.
+function updateDirectQuantity(nextQty) {
     setDirectCheckoutItem((prev) => {
       if (!prev?.product) return prev
       const updated = { ...prev, quantity: nextQty }
@@ -224,33 +241,21 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
     })
   }
 
-  function clearDirectItem() {
+  // Fungsi clearDirectItem menangani satu langkah pada fitur terkait.
+function clearDirectItem() {
     clearDirectCheckoutItem()
     setDirectCheckoutItem(null)
   }
 
-  function handleSelectCategoryFromHeader(genderKey) {
-    catalog.setCategoryId('')
-    catalog.setGender(genderKey === 'women' ? 'female' : genderKey)
-    setActiveTab('home')
-    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
-      onNavigate('/')
-    }
-  }
-
-  function handleTabChange(tab) {
+  // Fungsi handleTabChange menangani satu langkah pada fitur terkait.
+function handleTabChange(tab) {
     setActiveTab(tab)
-    if (tab === 'home') {
-      setShowAllHome(false)
-    }
-    if (isProductDetailRoute || isProfileRoute || isCheckoutRoute || isCompareRoute) {
-      onNavigate('/')
-    }
+    onNavigate(tab === 'explore' ? '/catalog' : '/')
   }
 
   return (
     <StoreLayout
-      activeTab={isProfileRoute || isCheckoutRoute || isCompareRoute ? '' : activeTab}
+      activeTab={isCatalogRoute ? 'explore' : isProfileRoute || isCheckoutRoute || isCompareRoute ? '' : activeTab === 'explore' ? 'home' : activeTab}
       cartCount={cartCount}
       compareCount={compareProducts.length}
       hideBottomNav={isProductDetailRoute || isCheckoutRoute}
@@ -265,7 +270,6 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
       onLoginClick={() => onNavigate('/login')}
       onOpenAdmin={() => onNavigate('/admin')}
       onProfileOpen={() => onNavigate('/profile')}
-      onSelectCategory={handleSelectCategoryFromHeader}
       onTabChange={(nextTab) => {
         if (isAdmin && nextTab === 'wishlist') {
           handleTabChange('home')
@@ -274,7 +278,6 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
         handleTabChange(nextTab)
       }}
       user={auth.user}
-      wishlistCount={wishlistIds.length}
     >
       {isCompareRoute ? (
         <ComparePage
@@ -297,6 +300,7 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
           directItem={directCheckoutItem}
           isAdmin={isAdmin}
           isAuthenticated={auth.isAuthenticated}
+          isCartLoading={isCartLoading}
           key={`${checkoutMode}-${auth.user?.id || 'guest'}`}
           onBack={() => {
             if (checkoutMode === 'direct' && directCheckoutItem?.product) {
@@ -317,16 +321,16 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
           }}
           onOpenAdmin={() => onNavigate('/admin')}
           onUpdateDirectQuantity={updateDirectQuantity}
-          user={auth.user}
         />
       ) : isProfileRoute ? (
         <ProfilePage
           cart={cart}
           cartCount={cartCount}
           catalogProducts={catalog.products}
-          compareIds={compareIds}
           isCheckingAuth={auth.isCheckingAuth}
+          onAddToCart={isAdmin ? undefined : addToCart}
           onBack={() => onNavigate('/')}
+          onBuyNow={isAdmin ? undefined : buyNow}
           onLogin={() => onNavigate('/login')}
           onLogout={auth.logout}
           onOpenAdmin={() => onNavigate('/admin')}
@@ -336,8 +340,6 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
             setIsCartOpen(true)
           }}
           onProductOpen={openProductPage}
-          onToggleCompare={compareProduct}
-          onToggleWishlist={isAdmin ? undefined : toggleWishlist}
           token={auth.token}
           user={auth.user}
           wishlistIds={wishlistIds}
@@ -357,38 +359,43 @@ function StorefrontContent({ auth, isAdmin, locationSearch, onNavigate, pathname
           productIdentifier={productIdentifier}
           wishlistIds={wishlistIds}
         />
-      ) : (
-        <HomePage
-          activeTab={isAdmin && activeTab === 'wishlist' ? 'home' : activeTab}
+      ) : isCatalogRoute ? (
+        <CatalogProvider key="catalog-page">
+          <CatalogPage
+            onAddToCart={isAdmin ? undefined : addToCart}
+            onBuyNow={isAdmin ? undefined : buyNow}
+            onProductOpen={openProductPage}
+          />
+        </CatalogProvider>
+      ) : activeTab === 'wishlist' && !isAdmin ? (
+        <WishlistPage
           catalog={catalog}
-          compareIds={compareIds}
-          onAddToCart={isAdmin ? undefined : addToCart}
-          onOpenCompare={() => onNavigate('/compare')}
+          wishlistIds={wishlistIds}
+          onAddToCart={addToCart}
+          onBuyNow={buyNow}
           onOpenExplore={() => handleTabChange('explore')}
           onProductOpen={openProductPage}
-          onShowAllBestSellers={() => {
-            if (activeTab !== 'home') {
-              setActiveTab('home')
-              setShowAllHome(true)
-            } else {
-              setShowAllHome((prev) => !prev)
-            }
-          }}
-          onToggleCompare={compareProduct}
-          onToggleWishlist={isAdmin ? undefined : toggleWishlist}
-          showAllHome={showAllHome}
-          wishlistIds={wishlistIds}
         />
+      ) : (
+        <CatalogProvider key="home-page">
+          <HomePage
+            onAddToCart={isAdmin ? undefined : addToCart}
+            onBuyNow={isAdmin ? undefined : buyNow}
+            onOpenExplore={() => handleTabChange('explore')}
+            onProductOpen={openProductPage}
+          />
+        </CatalogProvider>
       )}
 
-      {!isCompareRoute && !isCheckoutRoute && (
-        <CompareBar
-          compareNotice={compareNotice}
-          compareProducts={compareProducts}
-          hideOnMobile={isProductDetailRoute}
-          onClear={clearCompare}
-          onOpenCompare={() => onNavigate('/compare')}
-          onRemove={removeCompare}
+      {!isAdmin && cartSelection && (
+        <AddToCartModal
+          key={cartSelection.product.id}
+          product={cartSelection.product}
+          initialQuantity={cartSelection.quantity}
+          cartQuantity={cart.find((item) => item.product.id === cartSelection.product.id)?.quantity || 0}
+          error={cartError}
+          onConfirm={addItem}
+          onClose={() => setCartSelection(null)}
         />
       )}
 

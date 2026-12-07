@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import ProductImage from '../../components/catalog/ProductImage'
-import formatPrice from '../../components/common/formatPrice'
-import { getAdminCategories, getAdminProducts } from '../../api/adminApi'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Icon from '../../components/admin/AdminIcon'
+import ProductImage from '../../components/admin/ProductImage'
+import formatPrice from '../../components/admin/formatPrice'
+import { useProducts } from '../../utils/ProductContext'
+import { useCategories } from '../../utils/CategoryContext'
 import {
   AlertMessage,
   EmptyState,
@@ -20,6 +21,10 @@ export default function ProductGalleryPage({
   onEditProduct,
   token,
 }) {
+  const productApi = useProducts()
+  const categoryApi = useCategories()
+  const loadCategories = useCallback((signal) => categoryApi.loadAdminCategories(token, signal), [categoryApi, token])
+  const loadProducts = useCallback((filters, signal) => productApi.getAdminProducts(token, filters, signal), [productApi, token])
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [meta, setMeta] = useState(null)
@@ -34,19 +39,18 @@ export default function ProductGalleryPage({
 
   useEffect(() => {
     const controller = new AbortController()
-    getAdminCategories(token, controller.signal)
+    loadCategories(controller.signal)
       .then((response) => setCategories(response.data))
       .catch((requestError) => {
         if (requestError.name !== 'AbortError') setError(requestError.message)
       })
     return () => controller.abort()
-  }, [token])
+  }, [loadCategories])
 
   useEffect(() => {
     const controller = new AbortController()
 
-    getAdminProducts(
-      token,
+    loadProducts(
       { categoryId, page, search, perPage: 12 },
       controller.signal,
     )
@@ -62,7 +66,7 @@ export default function ProductGalleryPage({
       })
 
     return () => controller.abort()
-  }, [categoryId, page, reloadKey, search, token])
+  }, [categoryId, page, reloadKey, search, loadProducts])
 
   const filteredProducts = useMemo(() => {
     if (galleryFilter === 'missing') {

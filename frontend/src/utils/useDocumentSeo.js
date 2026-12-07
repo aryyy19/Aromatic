@@ -8,6 +8,7 @@ const DEFAULT_SEO = {
   image: '/images/velvet-noir.jpg',
 }
 
+// Fungsi upsertMetaTag menangani satu langkah pada fitur terkait.
 function upsertMetaTag(attribute, key, content) {
   if (!content) return
   let element = document.head.querySelector(`meta[${attribute}="${key}"]`)
@@ -19,6 +20,7 @@ function upsertMetaTag(attribute, key, content) {
   element.setAttribute('content', content)
 }
 
+// Fungsi upsertCanonical menangani satu langkah pada fitur terkait.
 function upsertCanonical(url) {
   if (!url) return
   let link = document.head.querySelector('link[rel="canonical"]')

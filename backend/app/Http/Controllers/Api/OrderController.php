@@ -18,9 +18,14 @@ class OrderController extends Controller
     // Checkout keranjang atau pembelian langsung menjadi pesanan
     public function checkout(Request $request)
     {
+        // Terima hanya kode metode pembayaran yang sesuai dengan ENUM pada database.
         $validated = $request->validate([
-            'payment_method' => 'required|string|max:50',
+            'payment_method' => 'required|in:qris,transfer_bank',
             'shipping_address' => 'required|string',
+            // Nomor wajib berupa teks berisi 8-15 digit dan boleh diawali tanda +.
+            'phone_number' => ['required', 'string', 'max:25', 'regex:/^\+?[0-9]{8,15}$/'],
+            // Catatan pesanan bersifat opsional dan harus berupa teks jika diisi.
+            'notes' => 'nullable|string',
             'items' => 'nullable|array|min:1',
             'items.*.product_id' => 'required_with:items|integer|exists:products,id',
             'items.*.quantity' => 'required_with:items|integer|min:1',
@@ -86,6 +91,10 @@ class OrderController extends Controller
                     'status' => 'pending',
                     'payment_method' => $validated['payment_method'],
                     'shipping_address' => $validated['shipping_address'],
+                    // Simpan nomor sebagai teks agar awalan 0 atau +62 tidak hilang.
+                    'phone_number' => $validated['phone_number'],
+                    // Simpan NULL jika pengguna tidak mengirimkan catatan.
+                    'notes' => $validated['notes'] ?? null,
                 ]);
 
                 // Membuat detail pesanan dan mengurangi stok

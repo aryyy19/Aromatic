@@ -15,6 +15,10 @@ class Order extends Model
         'status',
         'payment_method',
         'shipping_address',
+        // Simpan nomor telepon sebagai teks agar awalan nomor tetap utuh.
+        'phone_number',
+        // Izinkan catatan pesanan diisi melalui Eloquent.
+        'notes',
     ];
 
     protected function casts(): array

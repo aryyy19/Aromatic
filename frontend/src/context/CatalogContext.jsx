@@ -1,19 +1,31 @@
 import { useEffect, useState } from 'react'
-import { getCategories, getProducts } from '../api/catalogApi'
-import { CatalogContext } from './catalogState'
-import { DEFAULT_CATEGORIES, enrichProduct } from './catalogData'
+import { useQuery } from '@tanstack/react-query'
+import { useCategories } from '../utils/CategoryContext'
+import { useProducts } from '../utils/ProductContext'
+import { CatalogContext } from '../utils/ProductState'
+import { enrichProduct } from '../utils/catalogData'
 
 export function CatalogProvider({ children }) {
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
-  const [products, setProducts] = useState([])
+  const categoryApi = useCategories()
+  const productApi = useProducts()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [gender, setGender] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [isCategoriesLoading, setIsCategoriesLoading] = useState(false)
-  const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+
+  // Cache danhase kategori toko melalui React Query.
+  const categoriesQuery = useQuery({ queryKey: ['categories'], queryFn: ({ signal }) => categoryApi.getCategories(signal) })
+  // Muat produk katalog memakai parameter pencarian dan filter yang sedang dipilih.
+  const productsQuery = useQuery({
+    queryKey: ['products', search, categoryId, gender, reloadKey],
+    queryFn: ({ signal }) => productApi.getProducts({ search, category_id: categoryId, target_gender: gender === 'gift' ? '' : gender }, signal),
+  })
+  // Ambil produk terbaru secara terpisah agar kartu hero tetap sama saat katalog difilter.
+  const newestProductQuery = useQuery({
+    queryKey: ['products', 'newest'],
+    queryFn: ({ signal }) => productApi.getProducts({ per_page: 1 }, signal),
+  })
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -23,61 +35,12 @@ export function CatalogProvider({ children }) {
     return () => window.clearTimeout(timeoutId)
   }, [searchInput])
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return
-      setIsCategoriesLoading(true)
-
-      try {
-        const apiCategories = await getCategories(controller.signal)
-        if (!controller.signal.aborted && apiCategories.length > 0) {
-          setCategories(apiCategories)
-        }
-      } catch {
-        // Keep curated DEFAULT_CATEGORIES when backend is offline
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsCategoriesLoading(false)
-        }
-      }
-    })
-
-    return () => controller.abort()
-  }, [reloadKey])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const filters = {
-      search,
-      category_id: categoryId,
-      target_gender: gender === 'gift' ? '' : gender,
-    }
-
-    Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return
-      setIsLoading(true)
-
-      try {
-        const apiProducts = await getProducts(filters, controller.signal)
-        if (!controller.signal.aborted) {
-          setProducts(apiProducts.map(enrichProduct))
-          setError('')
-        }
-      } catch (requestError) {
-        if (!controller.signal.aborted) {
-          setError(requestError.message)
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false)
-        }
-      }
-    })
-
-    return () => controller.abort()
-  }, [categoryId, gender, reloadKey, search])
+  // Enrich data ketika query diperbarui tanpa state salinan tambahan.
+  const categories = categoriesQuery.data || []
+  const products = productsQuery.data ? productsQuery.data.map(enrichProduct) : []
+  const isLoading = productsQuery.isLoading
+  const isCategoriesLoading = categoriesQuery.isLoading
+  const error = productsQuery.error?.message || ''
 
   const value = {
     categories,
@@ -90,6 +53,7 @@ export function CatalogProvider({ children }) {
     },
     gender,
     error,
+    featuredProduct: newestProductQuery.data?.[0] ? enrichProduct(newestProductQuery.data[0]) : null,
     isCategoriesLoading,
     isLoading,
     products,

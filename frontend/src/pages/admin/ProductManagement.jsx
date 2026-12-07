@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import ProductImage from '../../components/catalog/ProductImage'
-import formatPrice from '../../components/common/formatPrice'
-import {
-  deleteAdminProduct,
-  getAdminCategories,
-  getAdminProducts,
-} from '../../api/adminApi'
+import { useCallback, useEffect, useState } from 'react'
+import Icon from '../../components/admin/AdminIcon'
+import ProductImage from '../../components/admin/ProductImage'
+import formatPrice from '../../components/admin/formatPrice'
+import { useProducts } from '../../utils/ProductContext'
+import { useCategories } from '../../utils/CategoryContext'
 import {
   AlertMessage,
   EmptyState,
@@ -24,6 +21,10 @@ export default function ProductManagement({
   onEditProduct,
   token,
 }) {
+  const productApi = useProducts()
+  const categoryApi = useCategories()
+  const loadCategories = useCallback((signal) => categoryApi.loadAdminCategories(token, signal), [categoryApi, token])
+  const loadAdminProducts = useCallback((filters, signal) => productApi.getAdminProducts(token, filters, signal), [productApi, token])
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [meta, setMeta] = useState(null)
@@ -40,20 +41,19 @@ export default function ProductManagement({
 
   useEffect(() => {
     const controller = new AbortController()
-    getAdminCategories(token, controller.signal)
+    loadCategories(controller.signal)
       .then((response) => setCategories(response.data))
       .catch((requestError) => {
         if (requestError.name !== 'AbortError') setError(requestError.message)
       })
 
     return () => controller.abort()
-  }, [token])
+  }, [loadCategories])
 
   useEffect(() => {
     const controller = new AbortController()
 
-    getAdminProducts(
-      token,
+    loadAdminProducts(
       {
         categoryId,
         isActive:
@@ -81,16 +81,18 @@ export default function ProductManagement({
       })
 
     return () => controller.abort()
-  }, [categoryId, page, reloadKey, search, statusFilter, token])
+  }, [categoryId, page, reloadKey, search, statusFilter, loadAdminProducts])
 
-  function handleSearch(event) {
+  // Fungsi handleSearch menangani satu langkah pada fitur terkait.
+function handleSearch(event) {
     event.preventDefault()
     setIsLoading(true)
     setPage(1)
     setSearch(searchInput.trim())
   }
 
-  async function handleDelete(product) {
+  // Fungsi handleDelete menangani satu langkah pada fitur terkait.
+async function handleDelete(product) {
     if (!window.confirm(`Hapus produk "${product.name}"?`)) return
 
     setBusyProductId(product.id)
@@ -98,7 +100,7 @@ export default function ProductManagement({
     setNotice('')
 
     try {
-      await deleteAdminProduct(token, product.id)
+      await productApi.deleteProduct({ token, productId: product.id })
       setNotice('Produk berhasil dihapus.')
       setIsLoading(true)
       setReloadKey((key) => key + 1)

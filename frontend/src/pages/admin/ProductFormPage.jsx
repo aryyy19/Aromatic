@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
-import Icon from '../../components/common/Icon'
-import formatPrice from '../../components/common/formatPrice'
-import {
-  generateAdminProductDescription,
-  getAdminCategories,
-  getAdminProduct,
-  saveAdminProduct,
-} from '../../api/adminApi'
+import { useProducts } from '../../utils/ProductContext'
+import { useCategories } from '../../utils/CategoryContext'
+import toast from 'react-hot-toast'
+import Icon from '../../components/admin/AdminIcon'
+import formatPrice from '../../components/admin/formatPrice'
 import {
   AlertMessage,
   inputClass,
@@ -21,6 +18,7 @@ const GENDER_LABELS = {
   unisex: 'UNISEX',
 }
 
+// Fungsi ProductEditorForm menangani satu langkah pada fitur terkait.
 function ProductEditorForm({
   categories,
   initialProduct,
@@ -28,6 +26,7 @@ function ProductEditorForm({
   onSaved,
   token,
 }) {
+  const productApi = useProducts()
   const [name, setName] = useState(initialProduct?.name || '')
   const [brand, setBrand] = useState(initialProduct?.brand || '')
   const [categoryId, setCategoryId] = useState(
@@ -91,7 +90,8 @@ function ProductEditorForm({
     }
   }, [mainImagePreview, newGalleryItems])
 
-  function handleMainImageChange(event) {
+  // Fungsi handleMainImageChange menangani satu langkah pada fitur terkait.
+function handleMainImageChange(event) {
     const file = event.target.files?.[0] || null
     if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
     setMainImageFile(file)
@@ -103,7 +103,8 @@ function ProductEditorForm({
     }
   }
 
-  function handleMainImageUrlChange(value) {
+  // Fungsi handleMainImageUrlChange menangani satu langkah pada fitur terkait.
+function handleMainImageUrlChange(value) {
     setMainImageUrl(value)
     setFailedPreviewSrc('')
     if (value.trim()) {
@@ -114,7 +115,8 @@ function ProductEditorForm({
     }
   }
 
-  function handleClearMainImage() {
+  // Fungsi handleClearMainImage menangani satu langkah pada fitur terkait.
+function handleClearMainImage() {
     if (mainImagePreview) URL.revokeObjectURL(mainImagePreview)
     setMainImageFile(null)
     setMainImagePreview('')
@@ -123,7 +125,8 @@ function ProductEditorForm({
     setFailedPreviewSrc('')
   }
 
-  function handleGalleryFilesChange(event) {
+  // Fungsi handleGalleryFilesChange menangani satu langkah pada fitur terkait.
+function handleGalleryFilesChange(event) {
     const selected = Array.from(event.target.files || [])
     if (selected.length === 0) return
 
@@ -141,7 +144,8 @@ function ProductEditorForm({
     event.target.value = ''
   }
 
-  function handleAddGalleryUrl() {
+  // Fungsi handleAddGalleryUrl menangani satu langkah pada fitur terkait.
+function handleAddGalleryUrl() {
     const trimmed = galleryUrlInput.trim()
     setGalleryUrlError('')
 
@@ -176,15 +180,18 @@ function ProductEditorForm({
     setGalleryUrlInput('')
   }
 
-  function removeRetainedPhoto(url) {
+  // Fungsi removeRetainedPhoto menangani satu langkah pada fitur terkait.
+function removeRetainedPhoto(url) {
     setRetainedGallery((prev) => prev.filter((item) => item !== url))
   }
 
-  function removeNewGalleryUrl(url) {
+  // Fungsi removeNewGalleryUrl menangani satu langkah pada fitur terkait.
+function removeNewGalleryUrl(url) {
     setNewGalleryUrls((prev) => prev.filter((item) => item !== url))
   }
 
-  function removeNewGalleryPhoto(id) {
+  // Fungsi removeNewGalleryPhoto menangani satu langkah pada fitur terkait.
+function removeNewGalleryPhoto(id) {
     setNewGalleryItems((prev) => {
       const target = prev.find((item) => item.id === id)
       if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl)
@@ -192,7 +199,8 @@ function ProductEditorForm({
     })
   }
 
-  async function handleGenerateAiDescription() {
+  // Fungsi handleGenerateAiDescription menangani satu langkah pada fitur terkait.
+async function handleGenerateAiDescription() {
     if (!name.trim()) {
       setAiError('Isi Nama Produk terlebih dahulu agar AI dapat membuat deskripsi.')
       return
@@ -202,7 +210,7 @@ function ProductEditorForm({
     setIsGeneratingAi(true)
 
     try {
-      const response = await generateAdminProductDescription(token, {
+      const response = await productApi.generateProductDescription(token, {
         name,
         brand,
         target_gender: targetGender,
@@ -217,12 +225,14 @@ function ProductEditorForm({
       }
     } catch (requestError) {
       setAiError(requestError.message)
+      toast.error(requestError.message)
     } finally {
       setIsGeneratingAi(false)
     }
   }
 
-  async function handleSubmit(event) {
+  // Fungsi handleSubmit menangani satu langkah pada fitur terkait.
+async function handleSubmit(event) {
     event.preventDefault()
     setSaveError('')
     setIsSaving(true)
@@ -260,12 +270,12 @@ function ProductEditorForm({
     }
 
     try {
-      const result = await saveAdminProduct(
+      const result = await productApi.saveProduct({
         token,
         fields,
-        mainImageFile,
-        initialProduct?.id,
-        {
+        image: mainImageFile,
+        productId: initialProduct?.id,
+        galleryOptions: {
           clearImage: clearMainImage && !mainImageFile && !trimmedMainUrl,
           galleryFiles: newGalleryItems.map((item) => item.file),
           galleryUrls: newGalleryUrls,
@@ -273,7 +283,7 @@ function ProductEditorForm({
           retainedGallery,
           syncGallery: Boolean(initialProduct),
         },
-      )
+      })
       onSaved(
         result?.data,
         initialProduct
@@ -910,6 +920,8 @@ export default function ProductFormPage({
   productId = null,
   token,
 }) {
+  const categoryApi = useCategories()
+  const productApi = useProducts()
   const [categories, setCategories] = useState([])
   const [loadedProduct, setLoadedProduct] = useState(initialProduct)
   const [isLoading, setIsLoading] = useState(
@@ -924,9 +936,9 @@ export default function ProductFormPage({
       (!initialProduct || String(initialProduct.id) !== String(productId))
 
     Promise.all([
-      getAdminCategories(token, controller.signal),
+      categoryApi.loadAdminCategories(token, controller.signal),
       needsProductFetch
-        ? getAdminProduct(token, productId, controller.signal)
+        ? productApi.getAdminProduct(token, productId, controller.signal)
         : Promise.resolve(null),
     ])
       .then(([catRes, prodRes]) => {
@@ -950,7 +962,7 @@ export default function ProductFormPage({
       })
 
     return () => controller.abort()
-  }, [initialProduct, productId, token])
+  }, [categoryApi, initialProduct, productApi, productId, token])
 
   if (isLoading) {
     return <LoadingState label="Menyiapkan halaman produk…" />

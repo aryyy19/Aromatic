@@ -1,4 +1,4 @@
-import Icon from '../common/Icon'
+import Icon from './AdminIcon'
 
 export const inputClass =
   'min-h-11 w-full rounded-lg border border-[#eae2f3] bg-white px-3 text-sm text-[#181322] outline-none transition-colors placeholder:text-[#968fa3] focus:border-[#633e9e]'
