@@ -25,8 +25,8 @@ class PaymentMethodCheckoutTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Parfum Uji Pembayaran ' . Str::uuid(),
             'brand' => 'Brand Pengujian',
-            'target_gender' => 'unisex',
-            'fragrance_type' => 'Eau de Parfum',
+            'target_gender' => 'unisex', 'fragrance_type' => 'Eau de Parfum',
+            
             'description' => 'Produk sementara untuk menguji metode pembayaran.',
             'price' => 150000,
             'stock' => 10,
@@ -44,6 +44,7 @@ class PaymentMethodCheckoutTest extends TestCase
         [$user, $product] = $this->prepareCheckout();
         $payload = [
             'payment_method' => $paymentMethod,
+            'recipient_name' => 'Penerima Uji',
             'shipping_address' => 'Alamat sementara untuk pengujian checkout.',
             'phone_number' => '081234567890',
         ];

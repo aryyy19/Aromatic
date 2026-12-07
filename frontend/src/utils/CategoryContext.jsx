@@ -15,6 +15,10 @@ async function adminCategoryRequest(path, { data, method = 'GET', signal, token 
   return response.data
 }
 
+function getAdminCategories(token, signal) {
+  return adminCategoryRequest('/admin/categories', { signal, token })
+}
+
 // Context kategori memuat kategori toko dan operasi CRUD kategori admin.
 const CategoryContext = createContext(null)
 // eslint-disable-next-line react-refresh/only-export-components
@@ -53,19 +57,11 @@ export function CategoryProvider({ children }) {
     isLoading: false,
     // CatalogProvider sudah menyimpan daftar kategori dengan useQuery.
     getCategories,
-    getAdminCategories: (token, signal) => queryClient.fetchQuery({
-      queryKey: ['adminCategories', token],
-      queryFn: ({ signal: querySignal }) => adminCategoryRequest('/admin/categories', { signal: signal || querySignal, token }),
-      staleTime: 0,
-    }),
-    loadAdminCategories: (token, signal) => queryClient.fetchQuery({
-      queryKey: ['adminCategories', token],
-      queryFn: ({ signal: querySignal }) => adminCategoryRequest('/admin/categories', { signal: signal || querySignal, token }),
-      staleTime: 0,
-    }),
+    getAdminCategories,
+    loadAdminCategories: getAdminCategories,
     saveCategory: saveCategory.mutateAsync,
     deleteCategory: deleteCategory.mutateAsync,
-  }), [saveCategory, deleteCategory, queryClient])
+  }), [saveCategory, deleteCategory])
 
   return <CategoryContext.Provider value={value}>{children}</CategoryContext.Provider>
 }

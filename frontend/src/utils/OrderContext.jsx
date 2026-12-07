@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import apiClient from './apiClient'
 import toast from 'react-hot-toast'
 
@@ -35,13 +35,8 @@ const OrderContext = createContext(null)
 // eslint-disable-next-line react-refresh/only-export-components
 export const useOrders = () => useContext(OrderContext)
 
-export function OrderProvider({ children, token, enabled = false }) {
+export function OrderProvider({ children, token }) {
   const queryClient = useQueryClient()
-  const ordersQuery = useQuery({
-    queryKey: ['userOrders', token, 1],
-    queryFn: ({ signal, queryKey }) => getUserOrders(queryKey[1], queryKey[2], signal),
-    enabled: Boolean(token && enabled),
-  })
 
   // Ubah status dan segarkan daftar serta rincian pesanan.
   const updateStatus = useMutation({
@@ -55,26 +50,25 @@ export function OrderProvider({ children, token, enabled = false }) {
     onError: (error) => toast.error(error.message || 'Gagal memperbarui status pesanan.'),
   })
 
+  const cancelOrder = useMutation({
+    mutationFn: (orderId) => adminOrderRequest(`/orders/${orderId}/cancel`, { method: 'PATCH', token }),
+    onSuccess: async () => {
+      toast.success('Pesanan berhasil dibatalkan.')
+      await Promise.all([
+        ['userOrders', token], ['adminOrders'], ['adminOrder'], ['adminStats'],
+        ['products'], ['product'], ['adminProducts'], ['userCart', token],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+    },
+    onError: (error) => toast.error(error.message || 'Pesanan belum berhasil dibatalkan.'),
+  })
+
   const value = useMemo(() => ({
-    userOrders: ordersQuery.data?.data || [],
-    isLoading: ordersQuery.isLoading,
-    getUserOrders: (currentToken, page, signal) => queryClient.fetchQuery({
-      queryKey: ['userOrders', currentToken, typeof page === 'number' ? page : 1],
-      queryFn: ({ signal: querySignal, queryKey }) => getUserOrders(queryKey[1], queryKey[2], signal || querySignal),
-      staleTime: 0,
-    }),
-    getAdminOrders: (filters, signal) => queryClient.fetchQuery({
-      queryKey: ['adminOrders', token, filters],
-      queryFn: ({ signal: querySignal }) => adminOrderRequest('/admin/orders', { params: { page: filters.page || 1, status: filters.status }, signal: signal || querySignal, token }),
-      staleTime: 0,
-    }),
-    getAdminOrder: (orderId, signal) => queryClient.fetchQuery({
-      queryKey: ['adminOrder', token, orderId],
-      queryFn: ({ signal: querySignal }) => adminOrderRequest(`/admin/orders/${orderId}`, { signal: signal || querySignal, token }),
-      staleTime: 0,
-    }),
+    getUserOrders,
+    getAdminOrders: (filters, signal) => adminOrderRequest('/admin/orders', { params: { page: filters.page || 1, status: filters.status }, signal, token }),
+    getAdminOrder: (orderId, signal) => adminOrderRequest(`/admin/orders/${orderId}`, { signal, token }),
     updateAdminOrderStatus: ({ orderId, status }) => updateStatus.mutateAsync({ orderId, status }),
-  }), [ordersQuery.data, ordersQuery.isLoading, queryClient, token, updateStatus])
+    cancelUserOrder: (orderId) => cancelOrder.mutateAsync(orderId),
+  }), [token, updateStatus, cancelOrder])
 
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>
 }

@@ -25,8 +25,8 @@ class OrderNotesCheckoutTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Parfum Uji Catatan ' . Str::uuid(),
             'brand' => 'Brand Pengujian',
-            'target_gender' => 'unisex',
-            'fragrance_type' => 'Eau de Parfum',
+            'target_gender' => 'unisex', 'fragrance_type' => 'Eau de Parfum',
+            
             'description' => 'Produk sementara untuk pengujian catatan pesanan.',
             'price' => 150000,
             'stock' => 10,
@@ -43,6 +43,7 @@ class OrderNotesCheckoutTest extends TestCase
         [$user, $product] = $this->prepareCheckout();
         $payload = array_merge([
             'payment_method' => $direct ? 'qris' : 'transfer_bank',
+            'recipient_name' => 'Penerima Uji',
             'shipping_address' => 'Alamat pengujian catatan pesanan.',
             'phone_number' => '081234567890',
         ], $notesInput);

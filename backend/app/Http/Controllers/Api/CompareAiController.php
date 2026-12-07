@@ -193,6 +193,7 @@ class CompareAiController extends Controller
 
         try {
             $response = Http::timeout(12)
+                ->withOptions(['verify' => config('services.gemini.ca_bundle')])
                 ->withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Content-Type' => 'application/json',
@@ -324,6 +325,7 @@ class CompareAiController extends Controller
 
         try {
             $response = Http::timeout(12)
+                ->withOptions(['verify' => config('services.gemini.ca_bundle')])
                 ->withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Content-Type' => 'application/json',

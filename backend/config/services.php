@@ -38,6 +38,7 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'ca_bundle' => env('GEMINI_CA_BUNDLE', base_path('certs/cacert.pem')),
     ],
 
 ];

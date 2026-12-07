@@ -20,12 +20,14 @@ function checkoutPayload(payload) {
   const shippingAddress = isStringPayload ? payload : payload?.shippingAddress
   // Kirim nomor sebagai teks supaya awalan 0 dan +62 tetap utuh.
   const phoneNumber = isStringPayload ? '' : payload?.phoneNumber?.trim() || ''
+  const recipientName = isStringPayload ? '' : payload?.recipientName?.trim() || ''
   // Gunakan kode ENUM; dukungan payload alamat lama tetap memakai QRIS.
   const paymentMethod = isStringPayload ? 'qris' : payload?.paymentMethod || 'qris'
   // Catatan pesanan dikirim terpisah dari alamat sesuai kolom notes.
   const notes = isStringPayload ? null : payload?.notes?.trim() || null
   const items = !isStringPayload && Array.isArray(payload?.items) && payload.items.length > 0 ? payload.items : undefined
-  return { payment_method: paymentMethod, shipping_address: shippingAddress, phone_number: phoneNumber, notes, ...(items ? { items } : {}) }
+  const cartItemIds = !isStringPayload && Array.isArray(payload?.cartItemIds) ? payload.cartItemIds : undefined
+  return { payment_method: paymentMethod, recipient_name: recipientName, shipping_address: shippingAddress, phone_number: phoneNumber, notes, ...(items ? { items } : {}), ...(cartItemIds ? { cart_item_ids: cartItemIds } : {}) }
 }
 
 // Sediakan operasi cart API dalam bentuk context dan mutation React Query.

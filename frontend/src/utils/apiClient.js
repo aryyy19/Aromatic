@@ -1,3 +1,4 @@
+import { readInitialToken } from './AuthContext'
 import axios from 'axios'
 
 // Buat satu client agar alamat API dan header konsisten di seluruh aplikasi.
@@ -8,18 +9,8 @@ const apiClient = axios.create({
 
 // Ambil token saat request dikirim supaya perubahan sesi selalu digunakan.
 apiClient.interceptors.request.use((config) => {
-  config.headers = config.headers || {}
-  try {
-    const token =
-      window.localStorage.getItem('perfume_store_auth_token') ||
-      window.sessionStorage.getItem('farfume-admin-token')
-
-    if (token) config.headers.Authorization = `Bearer ${token}`
-    else delete config.headers.Authorization
-  } catch {
-    delete config.headers.Authorization
-  }
-
+  const token = readInitialToken()
+  if (!config.headers.Authorization && token) config.headers.Authorization = 'Bearer ' + token
   return config
 })
 

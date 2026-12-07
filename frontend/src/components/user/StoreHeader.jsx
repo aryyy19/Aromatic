@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Icon from '../admin/AdminIcon'
+import Icon from '../shared/Icon'
 
 // Fungsi getInitials menangani satu langkah pada fitur terkait.
 function getInitials(name = '') {
@@ -12,7 +12,6 @@ function getInitials(name = '') {
 export default function StoreHeader({
   activeTab,
   cartCount,
-  compareCount = 0,
   isAdmin = false,
   isCompareActive = false,
   onCartOpen,
@@ -32,7 +31,7 @@ function handleNav(tab) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#efeaf5]/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-[#efeaf5]/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
         {/* Mobile Hamburger */}
         <button
@@ -63,6 +62,7 @@ function handleNav(tab) {
           {[
             { id: 'home', label: 'Beranda' },
             { id: 'explore', label: 'Katalog' },
+            { id: 'chatbot', label: 'Chatbot' },
           ].map((item) => {
             const isActive = activeTab === item.id
             return (
@@ -92,7 +92,7 @@ function handleNav(tab) {
                   : 'text-[#6e677a] hover:bg-[#faf7fd] hover:text-[#181322]'
               }`}
             >
-              Bandingkan{compareCount > 0 ? ` (${compareCount})` : ''}
+              Bandingkan
             </button>
           )}
         </nav>
@@ -127,7 +127,7 @@ function handleNav(tab) {
           {/* Masuk / Profil Button right beside Keranjang */}
           {user ? (
             <button
-              aria-label={`Buka sidebar profil ${user.name}`}
+              aria-label={`Buka profil ${user.name}`}
               className="inline-flex items-center gap-2 rounded-full border border-[#e3d7f3] bg-[#f4effa] py-1.5 pl-1.5 pr-3 text-xs font-bold text-[#181322] transition-colors hover:border-[#633e9e] hover:bg-[#ebe1f7] sm:pr-3.5 sm:text-sm"
               onClick={() => {
                 setIsMenuOpen(false)
@@ -169,6 +169,7 @@ function handleNav(tab) {
             {[
               { id: 'home', label: 'Beranda' },
               { id: 'explore', label: 'Katalog' },
+              { id: 'chatbot', label: 'Chatbot' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -195,7 +196,7 @@ function handleNav(tab) {
                 }}
                 type="button"
               >
-                Bandingkan Produk ({compareCount})
+                Bandingkan Produk
               </button>
             )}
             {isAdmin ? (
@@ -234,7 +235,7 @@ function handleNav(tab) {
               }}
               type="button"
             >
-              {user ? `Profil (${user.name})` : 'Masuk / Daftar'}
+              {user ? 'Profil' : 'Masuk / Daftar'}
             </button>
           </div>
         </nav>

@@ -90,4 +90,40 @@ class AuthController extends Controller
             'user' => new UserResource($request->user()),
         ]);
     }
+
+    public function updateProfile(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+        $user = $request->user();
+        $user->update(['name' => $validated['name']]);
+
+        return response()->json([
+            'message' => 'Nama pengguna berhasil diperbarui.',
+            'user' => new UserResource($user),
+        ]);
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required|string',
+            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password',
+                function ($attribute, $value, $fail) {
+                    if (is_string($value) && strlen($value) > 72) $fail('Password baru terlalu panjang. Gunakan kombinasi yang lebih singkat.');
+                },
+            ],
+        ]);
+        $user = $request->user();
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Password saat ini tidak sesuai.'],
+            ]);
+        }
+        // Cast pada User menyimpan hash password, bukan teks aslinya.
+        $user->update(['password' => $validated['password']]);
+
+        return response()->json(['message' => 'Password berhasil diperbarui.']);
+    }
 }

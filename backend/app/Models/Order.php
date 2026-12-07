@@ -14,6 +14,7 @@ class Order extends Model
         'total_price',
         'status',
         'payment_method',
+        'recipient_name',
         'shipping_address',
         // Simpan nomor telepon sebagai teks agar awalan nomor tetap utuh.
         'phone_number',

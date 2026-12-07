@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,20 +17,7 @@ class ProductController extends Controller
         $query = Product::with('category')
             ->where('is_active', true);
 
-        // Pencarian berdasarkan nama atau brand
-        if ($request->filled('search')) {
-            $search = $request->search;
-
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('brand', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter berdasarkan kategori
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
-        }
+        $this->filterCatalog($query, $request);
 
         // Filter berdasarkan target gender
         if ($request->filled('target_gender')) {
@@ -47,11 +35,30 @@ class ProductController extends Controller
         }
 
         // Pagination maksimal 50 produk per halaman
-        $products = $query->latest()->paginate(
-            min((int) $request->input('per_page', 12), 50)
+        $products = $query->latest()->orderByDesc('id')->paginate(
+            max(1, min((int) $request->input('per_page', 12), 50))
         );
 
         return ProductResource::collection($products);
+    }
+
+    // Pencarian dan kategori memakai parameter yang sama di katalog dan panel admin.
+    private function filterCatalog(Builder $query, Request $request): void
+    {
+        // Pencarian berdasarkan nama atau brand
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('brand', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter berdasarkan kategori
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
     }
 
     // Menampilkan detail produk berdasarkan slug atau ID
@@ -80,20 +87,7 @@ class ProductController extends Controller
     {
         $query = Product::with('category');
 
-        // Pencarian produk untuk admin
-        if ($request->filled('search')) {
-            $search = $request->search;
-
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('brand', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter kategori
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
-        }
+        $this->filterCatalog($query, $request);
 
         // Filter status aktif
         if ($request->filled('is_active')) {
@@ -105,8 +99,8 @@ class ProductController extends Controller
             $query->where('stock', '<=', 5);
         }
 
-        $products = $query->latest()->paginate(
-            min((int) $request->input('per_page', 12), 50)
+        $products = $query->latest()->orderByDesc('id')->paginate(
+            max(1, min((int) $request->input('per_page', 12), 50))
         );
 
         return ProductResource::collection($products);
@@ -160,11 +154,10 @@ class ProductController extends Controller
     }
 
     
-    // Menambahkan produk
-    public function store(Request $request)
+    // Gunakan aturan atribut produk yang sama saat menambah dan mengedit.
+    private function productRules(): array
     {
-        // Validasi data produk
-        $validated = $request->validate([
+        return [
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:150',
             'brand' => 'required|string|max:100',
@@ -179,9 +172,14 @@ class ProductController extends Controller
             'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
             'gallery_urls' => 'nullable|array|max:10',
             'gallery_urls.*' => 'nullable|url|max:1000',
-            'is_active' => 'sometimes|boolean',
             'volume_ml' => 'nullable|integer|min:1|max:65535',
-        ]);
+        ];
+    }
+
+    // Menambahkan produk
+    public function store(Request $request)
+    {
+        $validated = $request->validate($this->productRules() + ['is_active' => 'sometimes|boolean']);
 
         // Upload gambar atau simpan URL eksternal jika tersedia
         if ($request->hasFile('image')) {
@@ -221,28 +219,12 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        // Validasi data produk
-        $validated = $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'name' => 'required|string|max:150',
-            'brand' => 'required|string|max:100',
-            'target_gender' => 'required|in:male,female,unisex',
-            'fragrance_type' => 'required|string|max:100',
-            'description' => 'required|string',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'image_url' => 'nullable|url|max:1000',
+        $validated = $request->validate($this->productRules() + [
             'clear_image' => 'sometimes|boolean',
-            'gallery_images' => 'nullable|array|max:10',
-            'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
-            'gallery_urls' => 'nullable|array|max:10',
-            'gallery_urls.*' => 'nullable|url|max:1000',
             'retained_gallery' => 'nullable|array',
             'retained_gallery.*' => 'nullable|string',
             'sync_gallery' => 'sometimes|boolean',
             'is_active' => 'required|boolean',
-            'volume_ml' => 'nullable|integer|min:1|max:65535',
         ]);
 
         // Mengganti atau menghapus gambar utama (upload file, URL eksternal, atau hapus foto)
@@ -315,6 +297,12 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
+        // Pertahankan foto jika produk masih dirujuk oleh rincian pesanan atau keranjang.
+        if ($product->orderItems()->exists() || $product->carts()->exists()) {
+            return response()->json(['message' => 'Produk masih digunakan dalam pesanan atau keranjang.'], 422);
+        }
+
+        $product->delete();
         // Menghapus gambar lokal produk dari storage (URL eksternal diabaikan)
         $this->deleteLocalFileIfManaged($product->image);
 
@@ -323,8 +311,6 @@ class ProductController extends Controller
                 $this->deleteLocalFileIfManaged($galleryPath);
             }
         }
-
-        $product->delete();
 
         return response()->json([
             'message' => 'Produk berhasil dihapus.',

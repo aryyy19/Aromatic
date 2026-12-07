@@ -21,6 +21,7 @@ class OrderController extends Controller
         // Terima hanya kode metode pembayaran yang sesuai dengan ENUM pada database.
         $validated = $request->validate([
             'payment_method' => 'required|in:qris,transfer_bank',
+            'recipient_name' => 'required|string|max:150',
             'shipping_address' => 'required|string',
             // Nomor wajib berupa teks berisi 8-15 digit dan boleh diawali tanda +.
             'phone_number' => ['required', 'string', 'max:25', 'regex:/^\+?[0-9]{8,15}$/'],
@@ -29,6 +30,8 @@ class OrderController extends Controller
             'items' => 'nullable|array|min:1',
             'items.*.product_id' => 'required_with:items|integer|exists:products,id',
             'items.*.quantity' => 'required_with:items|integer|min:1',
+            'cart_item_ids' => 'sometimes|required|array|min:1|prohibits:items',
+            'cart_item_ids.*' => 'required|integer|distinct',
         ]);
 
         try {
@@ -48,12 +51,16 @@ class OrderController extends Controller
                     // Mengambil cart user beserta produk
                     $carts = $request->user()
                         ->carts()
+                        ->when(isset($validated['cart_item_ids']), fn ($query) => $query->whereIn('id', $validated['cart_item_ids']))
                         ->with('product')
                         ->lockForUpdate()
                         ->get();
 
                     if ($carts->isEmpty()) {
                         abort(422, 'Keranjang belanja kosong.');
+                    }
+                    if (isset($validated['cart_item_ids']) && $carts->count() !== count($validated['cart_item_ids'])) {
+                        abort(422, 'Pilihan keranjang berubah. Silakan pilih produk kembali di keranjang.');
                     }
 
                     foreach ($carts as $cart) {
@@ -90,6 +97,7 @@ class OrderController extends Controller
                     'total_price' => $totalPrice,
                     'status' => 'pending',
                     'payment_method' => $validated['payment_method'],
+                    'recipient_name' => $validated['recipient_name'],
                     'shipping_address' => $validated['shipping_address'],
                     // Simpan nomor sebagai teks agar awalan 0 atau +62 tidak hilang.
                     'phone_number' => $validated['phone_number'],
@@ -113,7 +121,7 @@ class OrderController extends Controller
 
                 // Kosongkan keranjang hanya jika checkout berasal dari keranjang
                 if (!$isDirectCheckout) {
-                    $request->user()->carts()->delete();
+                    $request->user()->carts()->whereIn('id', $carts->modelKeys())->delete();
                 }
 
                 return $order;
@@ -127,6 +135,8 @@ class OrderController extends Controller
             ], 201);
 
         } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
             throw $e;
         } catch (\Throwable $e) {
             return response()->json([
@@ -157,6 +167,31 @@ class OrderController extends Controller
             ->findOrFail($id);
 
         return new OrderResource($order);
+    }
+
+    public function cancel(Request $request, $id)
+    {
+        $order = DB::transaction(function () use ($request, $id) {
+            $order = $request->user()->orders()->lockForUpdate()->findOrFail($id);
+            abort_unless($order->status === 'pending', 422, 'Hanya pesanan berstatus Menunggu yang dapat dibatalkan.');
+            $this->restorePendingOrderStock($order);
+            $order->update(['status' => 'cancelled']);
+            return $order;
+        });
+        $order->load('items.product.category');
+        return response()->json([
+            'message' => 'Pesanan berhasil dibatalkan.',
+            'data' => new OrderResource($order),
+        ]);
+    }
+
+    private function restorePendingOrderStock(Order $order): void
+    {
+        // Urutan produk konsisten; stok dan status dipulihkan dalam transaksi yang sama.
+        $items = $order->items()->orderBy('product_id')->get()->groupBy('product_id');
+        foreach ($items as $productId => $lines) {
+            Product::whereKey($productId)->increment('stock', (int) $lines->sum('quantity'));
+        }
     }
 
     // Menampilkan statistik penjualan dan ringkasan toko untuk admin
@@ -311,16 +346,15 @@ class OrderController extends Controller
             'status' => 'required|in:pending,paid,shipped,completed,cancelled',
         ]);
 
-        $order = Order::findOrFail($id);
-
-        // Mencegah perubahan status pesanan yang sudah dibatalkan
-        if ($order->status === 'cancelled') {
-            return response()->json([
-                'message' => 'Pesanan yang dibatalkan tidak dapat diubah.',
-            ], 422);
-        }
-
-        $order->update($validated);
+        $order = DB::transaction(function () use ($id, $validated) {
+            $order = Order::lockForUpdate()->findOrFail($id);
+            abort_if($order->status === 'cancelled', 422, 'Pesanan yang dibatalkan tidak dapat diubah.');
+            if ($validated['status'] === 'cancelled' && $order->status === 'pending') {
+                $this->restorePendingOrderStock($order);
+            }
+            $order->update($validated);
+            return $order;
+        });
 
         $order->load('items.product.category');
 
