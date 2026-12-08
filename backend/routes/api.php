@@ -28,6 +28,8 @@ Route::apiResource('categories', CategoryController::class)
     ->parameters(['categories' => 'id'])->only(['index', 'show']);
 
 // Produk
+Route::get('/product-images/{path}', [ProductController::class, 'image'])
+    ->where('path', 'products/.*');
 Route::apiResource('products', ProductController::class)
     ->parameters(['products' => 'id'])->only(['index', 'show']);
 

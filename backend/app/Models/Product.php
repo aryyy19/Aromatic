@@ -114,10 +114,10 @@ class Product extends Model
             return $trimmed;
         }
 
-        if (str_starts_with($trimmed, '/storage/')) {
-            return asset(ltrim($trimmed, '/'));
-        }
+        $storagePath = str_starts_with($trimmed, '/storage/')
+            ? substr($trimmed, strlen('/storage/'))
+            : ltrim($trimmed, '/');
 
-        return asset('storage/' . ltrim($trimmed, '/'));
+        return url('api/product-images/' . $storagePath);
     }
 }

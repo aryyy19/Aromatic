@@ -1,6 +1,6 @@
 import { useAuth } from '../../utils/AuthContext'
 import { useNavigate } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../../components/shared/Icon'
 import { useOrders } from '../../utils/OrderContext'
 import AccountSettings from '../../components/user/AccountSettings'
@@ -18,6 +18,11 @@ const GENDER_PREFERENCE_LABELS = {
   female: 'Parfum Wanita',
   all: 'Semua Aroma',
 }
+
+const ORDER_FILTER_OPTIONS = [
+  ['all', 'Semua status'],
+  ...Object.entries(ORDER_STATUS_LABELS),
+]
 
 
 // Fungsi getUserInitials menangani satu langkah pada fitur terkait.
@@ -37,6 +42,9 @@ export default function ProfilePage() {
   const orderApi = useOrders()
   const isAdmin = user?.role === 'admin'
   const [statusFilter, setStatusFilter] = useState('all')
+  const [isStatusFilterOpen, setIsStatusFilterOpen] = useState(false)
+  const statusFilterRef = useRef(null)
+  const statusFilterButtonRef = useRef(null)
   const [expandedOrderId, setExpandedOrderId] = useState(null)
   const [orderPage, setOrderPage] = useState(1)
   const [orders, setOrders] = useState([])
@@ -104,6 +112,25 @@ export default function ProfilePage() {
     if (statusFilter === 'all') return orders
     return orders.filter((order) => order.status === statusFilter)
   }, [orders, statusFilter])
+
+  useEffect(() => {
+    if (!isStatusFilterOpen) return undefined
+    const closeOnOutside = (event) => {
+      if (!statusFilterRef.current?.contains(event.target)) setIsStatusFilterOpen(false)
+    }
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsStatusFilterOpen(false)
+        statusFilterButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [isStatusFilterOpen])
 
   // Fungsi handleLogoutClick menangani satu langkah pada fitur terkait.
 async function handleLogoutClick() {
@@ -263,13 +290,32 @@ async function handleLogoutClick() {
         <section className="space-y-4">
           <h2 className="text-lg font-semibold text-[#181322]">Pesanan Saya</h2>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-3 text-sm text-[#6e677a]">
-              Status
-              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-lg border border-[#e9e4ee] bg-white px-3 text-sm text-[#181322] focus:border-[#633e9e]">
-                <option value="all">Semua status</option>
-                {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
+            <div className="flex items-center gap-3 text-sm text-[#6e677a]">
+              <span id="order-status-label">Status</span>
+              <div className="relative" ref={statusFilterRef}>
+                <button
+                  type="button"
+                  ref={statusFilterButtonRef}
+                  aria-labelledby="order-status-label order-status-value"
+                  aria-expanded={isStatusFilterOpen}
+                  aria-controls="order-status-options"
+                  onClick={() => setIsStatusFilterOpen((open) => !open)}
+                  className="flex h-10 min-w-36 items-center justify-between gap-3 rounded-lg border border-[#e9e4ee] bg-white px-3 text-sm text-[#181322] focus:border-[#633e9e] focus:outline-none focus:ring-2 focus:ring-[#633e9e]"
+                >
+                  <span id="order-status-value">{ORDER_FILTER_OPTIONS.find(([value]) => value === statusFilter)?.[1]}</span>
+                  <span aria-hidden="true">⌄</span>
+                </button>
+                {isStatusFilterOpen && (
+                  <div id="order-status-options" className="absolute left-0 top-full z-30 mt-1 min-w-44 overflow-hidden rounded-lg border border-[#e9e4ee] bg-white py-1 shadow-lg">
+                    {ORDER_FILTER_OPTIONS.map(([value, label]) => (
+                      <button key={value} type="button" aria-current={statusFilter === value ? 'true' : undefined} onClick={() => { setStatusFilter(value); setIsStatusFilterOpen(false); statusFilterButtonRef.current?.focus() }} className="block w-full px-3 py-2 text-left text-sm text-[#181322] hover:bg-[#f3edf9] focus:bg-[#f3edf9] focus:outline-none">
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
           {isOrdersLoading ? (
             <div className="space-y-3">

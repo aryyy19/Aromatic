@@ -11,6 +11,20 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
+    // Sajikan foto produk dari disk publik melalui API tanpa bergantung pada symlink web server.
+    public function image(string $path)
+    {
+        abort_if(str_contains($path, '..') || !preg_match('~^products/(?:gallery/)?[^/]+\.(?:jpe?g|png|webp)$~i', $path), 404);
+
+        $disk = Storage::disk('public');
+        abort_unless($disk->exists($path), 404);
+
+        return response()->file($disk->path($path), [
+            'Content-Type' => $disk->mimeType($path),
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
     // Menampilkan katalog produk, pencarian, filter dan pagination
     public function index(Request $request)
     {
