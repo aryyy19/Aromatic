@@ -1,19 +1,17 @@
 function formatPrice(price) {
   const numeric = Number(price)
-  if (Number.isNaN(numeric)) return '$0'
-
-  if (numeric >= 1000) {
+  if (!Number.isFinite(numeric)) {
     return new Intl.NumberFormat('id-ID', {
       style: 'currency',
       currency: 'IDR',
       maximumFractionDigits: 0,
-    }).format(numeric)
+    }).format(0)
   }
 
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: Number.isInteger(numeric) ? 0 : 2,
+    currency: 'IDR',
+    maximumFractionDigits: 0,
   }).format(numeric)
 }
 
